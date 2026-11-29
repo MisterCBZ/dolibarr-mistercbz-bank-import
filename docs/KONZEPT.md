@@ -1,8 +1,15 @@
-# Konzept: Dolibarr-Modul Bankimport
+# Konzept: Dolibarr-Modul BankImport-MC
 
 Stand: 29.11.2026 – Überlegungsphase, noch kein Code.
 
 ## 1. Ziel und Umfang
+
+### Modulname
+
+- Anzeigename: **BankImport-MC**
+- Technischer Name: **`bankimportmc`** (Verzeichnis `htdocs/custom/bankimportmc`, Modulklasse `modBankImportMC`, Präfix für Konstanten, Rechte und Tabellen `BANKIMPORTMC_` bzw. `llx_bankimportmc_`). Dolibarr erwartet für den technischen Namen Kleinbuchstaben und Ziffern ohne Bindestrich; der Bindestrich bleibt dem Anzeigenamen vorbehalten.
+
+### Zweck
 
 Dolibarr-Modul zum Import von Banktransaktionen je Bankkonto aus Dateien. Doppelte Buchungen werden erkannt und übersprungen. Hauptanwendungsfall: regelmäßige Exporte aus **StarMoney**, deren Zeiträume sich mit früheren Exporten überschneiden.
 
