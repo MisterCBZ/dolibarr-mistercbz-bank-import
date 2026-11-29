@@ -115,14 +115,22 @@ Merkmale für die Bewertung:
 **Grenzen der Kombinationssuche – entschieden (29.11.2026)**
 
 - Einstellung **„Max. Rechnungen je Kombination“**: Standard **5**, einstellbar von **1 bis 10**.
-- Feste Schutzgrenzen (nicht einstellbar), damit auch der Wert 10 sicher bleibt:
-  - höchstens die **30 ältesten offenen Rechnungen** des Geschäftspartners werden berücksichtigt;
-  - **Zeitlimit** von etwa 1 Sekunde je Kontoumsatz; danach Abbruch mit Hinweis „Suche abgebrochen, bitte Rechnungen manuell wählen“;
-  - höchstens **5 Vorschläge** je Kontoumsatz.
-- Begründung für das Maximum 10: Die Zahl der Kombinationen wächst sehr schnell (bei 30 offenen Rechnungen ca. 174.000 Kombinationen mit bis zu 5 Rechnungen, ca. 53 Mio. mit bis zu 10), und mit mehr Rechnungen ergeben öfter zufällig verschiedene Kombinationen denselben Betrag.
+- Schutzgrenzen, damit auch hohe Werte sicher bleiben:
+  - Einstellung **„Max. berücksichtigte offene Rechnungen“**: es werden die ältesten offenen Rechnungen des Geschäftspartners berücksichtigt, Standard **15**, einstellbar bis höchstens **30** (entschieden 29.11.2026);
+  - **Zeitlimit** von etwa 1 Sekunde je Kontoumsatz (fest); danach Abbruch mit Hinweis „Suche abgebrochen, bitte Rechnungen manuell wählen“;
+  - höchstens **5 Vorschläge** je Kontoumsatz (fest).
+- Begründung für die Maxima: Die Zahl der Kombinationen wächst sehr schnell, und mit mehr Rechnungen ergeben öfter zufällig verschiedene Kombinationen denselben Betrag. Größenordnung:
+
+  | Berücksichtigte Rechnungen | bis 5 je Kombination | bis 10 je Kombination |
+  |---|---|---|
+  | 15 (Standard) | ca. 5.000 | ca. 31.000 |
+  | 30 (Maximum) | ca. 174.000 | ca. 53 Mio. |
+
+  Mit den Standardwerten (15 / 5) ist die Suche unkritisch; bei 30 / 10 greift im Zweifel das Zeitlimit.
 - **Hinweis in den Einstellungen** direkt beim Feld (Wortlaut-Vorschlag):
   > Werte **über 5** können sich **deutlich auf die Geschwindigkeit** der Vorschau auswirken, besonders bei Geschäftspartnern mit vielen offenen Rechnungen. Höhere Werte finden zwar mehr Kombinationen, liefern aber öfter mehrdeutige Vorschläge. Empfohlen: 5.
 - Wird ein Wert über 5 gespeichert, erscheint zusätzlich einmalig eine Warnung beim Speichern.
+- Entsprechender Hinweis beim Feld „Max. berücksichtigte offene Rechnungen“: Werte über 15 können die Vorschau verlangsamen, vor allem zusammen mit mehr als 5 Rechnungen je Kombination. Empfohlen: 15.
 - Die Erkennung über Rechnungsnummern und die manuelle Zuordnung sind von dieser Grenze nicht betroffen.
 - Die Werte der Schutzgrenzen werden in der Beta-Phase anhand echter Daten überprüft.
 
@@ -169,13 +177,13 @@ In der Vorschau: Liste der Rechnungen mit Haken und Betragsfeld, laufende Summe 
 - Neue Rechte, z. B. „Kontoumsätze Vorgängen zuordnen“; zusätzlich gelten die Dolibarr-Rechte für Zahlungen.
 - Erweiterung von `llx_bankimportmc_line` um einen Zuordnungsstatus (offen / zugeordnet / ignoriert) und Verweise auf die Vorgänge.
 - Neue Seite „Offene Kontoumsätze“ zum nachträglichen Zuordnen.
-- Neue Einstellungen: Muster für Rechnungsnummern, „Max. Rechnungen je Kombination“ (Standard 5, 1–10), „Eindeutige Vorschläge vorauswählen“ (ein/aus), „Nach dem Import als abgeglichen markieren“ (Standard aus), Buchhaltungskonten für sonstige Zahlungen, Schwellenwert für Kleinbeträge und Vorbelegung bei Überzahlungen.
+- Neue Einstellungen: Muster für Rechnungsnummern, „Max. Rechnungen je Kombination“ (Standard 5, 1–10), „Max. berücksichtigte offene Rechnungen“ (Standard 15, bis 30), „Eindeutige Vorschläge vorauswählen“ (ein/aus), „Nach dem Import als abgeglichen markieren“ (Standard aus), Buchhaltungskonten für sonstige Zahlungen, Schwellenwert für Kleinbeträge und Vorbelegung bei Überzahlungen.
 - Handbuch: neuer Abschnitt zur Zuordnung; der Hinweis zum Arbeitsweg „entweder importieren oder Zahlungen erfassen“ aus 1.0.2 wird angepasst.
 
 ## 4. Offene Fragen
 
 - Ergebnis der Quellcode-Prüfung zu Weg B (Abschnitt 2 A), zu Überzahlungen, Guthaben und Gutschriften (Abschnitt 2 D) sowie zu Zahlungen über mehrere Rechnungen und Fremdwährung (Abschnitt 2 E).
-- Werte der Schutzgrenzen der Kombinationssuche (30 Rechnungen, 1 Sekunde, 5 Vorschläge) in der Beta-Phase überprüfen.
+- Werte der Schutzgrenzen der Kombinationssuche (Standard 15 Rechnungen, 1 Sekunde, 5 Vorschläge) in der Beta-Phase überprüfen.
 
 ### Entschieden am 29.11.2026
 
@@ -185,7 +193,7 @@ In der Vorschau: Liste der Rechnungen mit Haken und Betragsfeld, laufende Summe 
 - Abgleich mit dem Kontoauszug: manuell, Option „als abgeglichen markieren“ standardmäßig aus (Abschnitt 2 F).
 - Unterzahlung/Skonto: Zahlung mit tatsächlichem Betrag, danach optional „mit Skonto schließen“; Gebühren im Betrag wie Unterzahlung, optional als sonstige Zahlung (Abschnitt 2 D).
 - Sammelzahlungen: eine Zahlung über mehrere Rechnungen desselben Geschäftspartners, Erkennung über Rechnungsnummern bzw. Kombinationssuche (bis 5 Rechnungen), Verteilung mit Differenzanzeige, Vorauswahl nur bei eindeutigem Treffer; verschiedene Geschäftspartner und Bank-Sammelbuchungen „als eine Buchung“ nach 1.1.1 (Abschnitt 2 E).
-- Kombinationssuche: Standard 5 Rechnungen je Kombination, einstellbar 1–10, feste Schutzgrenzen (Abschnitt 2 E).
+- Kombinationssuche: Standard 5 Rechnungen je Kombination, einstellbar 1–10; berücksichtigte offene Rechnungen Standard 15, einstellbar bis 30; Zeitlimit und Zahl der Vorschläge fest (Abschnitt 2 E).
 - Manuelle Zuordnung mehrerer Rechnungen eines Geschäftspartners in Vorschau und „Offene Kontoumsätze“, inkl. „IBAN beim Geschäftspartner speichern“ (Abschnitt 2 E).
 - Status „manuell erledigt“ für Importzeilen: nach 1.1.1 verschoben, seltener Anwendungsfall; bis dahin Hinweis im Handbuch (Abschnitt 2 E).
 - Überzahlungen: Auswahl je Fall bei der Zuordnung (Guthaben / Gutschrift / belassen / später), Vorbelegung und Schwellenwert für Kleinbeträge in den Einstellungen (Abschnitt 2 D). Buchen von Cent-Differenzen als Ertrag optional in 1.1.1.
