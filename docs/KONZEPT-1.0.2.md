@@ -1,6 +1,6 @@
 # Konzept: Dolibarr-Modul BankImport-MC – Version 1.0.2
 
-Stand: 29.11.2026 – **in Planung**, noch nicht umgesetzt.
+Stand: 29.11.2026 – Version 1.0.2 (Beta) **umgesetzt**. **Beta-Status: Das Modul muss noch intensiv getestet werden.**
 
 Grundlage ist das Konzept der Version 1.0.1 ([KONZEPT-1.0.1.md](KONZEPT-1.0.1.md)). Hier stehen nur die Änderungen und Erweiterungen gegenüber 1.0.1.
 
@@ -79,7 +79,7 @@ Zusätzliche Optionen:
 - „Ähnliche Buchungen mit **verschiedener IBAN** als neu behandeln“ (Standard: **an**)
 - „Ähnliche Buchungen mit **eindeutig anderem Namen** als neu behandeln“ (Standard: aus, weil Namen je Quelle unterschiedlich geschrieben werden)
 
-Bestehende Installationen: Ist die alte Checkbox aktiv, wird beim Update die Stufe „Datum + Betrag (abgestuft)“ gesetzt, sonst „aus“.
+Bestehende Installationen: Ist die alte Checkbox aktiv, wird beim Update die Stufe „Datum + Betrag (abgestuft)“ gesetzt, sonst „aus“. Umgesetzt beim (erneuten) Aktivieren des Moduls; bis dahin wird die alte Einstellung gelesen.
 
 ### Option: Datumstoleranz (optional, Standard aus)
 
@@ -98,7 +98,7 @@ Bis zur Zuordnungsfunktion (geplant für [Version 1.1.0](KONZEPT-1.1.0.md)) wird
 ## 3. Auswirkungen
 
 - **Dublettenschlüssel:** unverändert, die Schlüsselversion bleibt 1. Bereits importierte Daten bleiben gültig.
-- **Datenbank:** keine neuen Tabellen; die Prüfung nutzt `llx_bank` (Absender, Bezeichnung) und `llx_bankimportmc_line` (IBAN).
+- **Datenbank:** keine neuen Tabellen; die Prüfung nutzt `llx_bank` (Absender, Bezeichnung) und `llx_bankimportmc_line` (IBAN). Für den neuen Zähler im Importverlauf kommt die Spalte `nb_probable` in `llx_bankimportmc_file` hinzu (beim Aktivieren ergänzt).
 - **Vorschau:** neuer Status „wahrscheinlich Dublette“, Grund jeweils am Status sichtbar, Zähler entsprechend erweitert. Fälle „wahrscheinlich Dublette“ werden **nicht eingeklappt**, sondern wie alle anderen Buchungen vollständig angezeigt, damit sie geprüft werden können (entschieden 29.11.2026).
 - **Importverlauf:** zusätzlicher Zähler für „wahrscheinlich Dublette“.
 - **Handbuch:** Abschnitte 6 (Status), 9 (Quellwechsel) und 13 (Einstellungen) anpassen, Hinweis aus Abschnitt 2 ergänzen.
