@@ -110,7 +110,30 @@ Merkmale für die Bewertung:
 **Rechnungen erkennen**
 
 - **Rechnungsnummern im Verwendungszweck:** Alle Rechnungsnummern im Text werden gesucht (z. B. „RE 2026-0815, 0816 und 0820“). Ergibt die Summe ihrer offenen Beträge den Überweisungsbetrag, ist das ein sehr starker Vorschlag. Dafür gibt es ein einstellbares Muster für das eigene Nummernformat, auch für verkürzte Schreibweisen wie „0815/0816“.
-- **Keine Nummern, aber Kunde erkannt** (über IBAN oder Name): Das Modul sucht unter den offenen Rechnungen dieses Kunden Kombinationen, deren Summe genau dem Betrag entspricht. Begrenzung zunächst auf höchstens **5 Rechnungen je Kombination** und wenige Vorschläge. Gibt es mehrere passende Kombinationen, werden alle gezeigt und keine vorausgewählt.
+- **Keine Nummern, aber Kunde erkannt** (über IBAN oder Name): Das Modul sucht unter den offenen Rechnungen dieses Kunden Kombinationen, deren Summe genau dem Betrag entspricht. Gibt es mehrere passende Kombinationen, werden alle gezeigt und keine vorausgewählt.
+
+**Grenzen der Kombinationssuche – entschieden (29.11.2026)**
+
+- Einstellung **„Max. Rechnungen je Kombination“**: Standard **5**, einstellbar von **1 bis 10**.
+- Feste Schutzgrenzen (nicht einstellbar), damit auch der Wert 10 sicher bleibt:
+  - höchstens die **30 ältesten offenen Rechnungen** des Geschäftspartners werden berücksichtigt;
+  - **Zeitlimit** von etwa 1 Sekunde je Kontoumsatz; danach Abbruch mit Hinweis „Suche abgebrochen, bitte Rechnungen manuell wählen“;
+  - höchstens **5 Vorschläge** je Kontoumsatz.
+- Begründung für das Maximum 10: Die Zahl der Kombinationen wächst sehr schnell (bei 30 offenen Rechnungen ca. 174.000 Kombinationen mit bis zu 5 Rechnungen, ca. 53 Mio. mit bis zu 10), und mit mehr Rechnungen ergeben öfter zufällig verschiedene Kombinationen denselben Betrag.
+- Hinweis in den Einstellungen: Höhere Werte finden mehr Kombinationen, liefern aber öfter mehrdeutige Vorschläge und machen die Vorschau langsamer.
+- Die Erkennung über Rechnungsnummern und die manuelle Zuordnung sind von dieser Grenze nicht betroffen.
+- Die Werte der Schutzgrenzen werden in der Beta-Phase anhand echter Daten überprüft.
+
+**Manuelle Zuordnung mehrerer Rechnungen – entschieden (29.11.2026)**
+
+Passen die Vorschläge nicht oder wurde nichts gefunden, werden die Rechnungen manuell zugeordnet:
+
+1. **Geschäftspartner wählen**, falls nicht erkannt: Suche nach Name, Kundennummer oder IBAN. Option „IBAN beim Geschäftspartner speichern“ – die IBAN aus dem Kontoumsatz wird als Bankverbindung des Geschäftspartners hinterlegt, damit er künftig automatisch erkannt wird.
+2. **Rechnungen hinzufügen:** Liste aller offenen Rechnungen des Geschäftspartners (Nummer, Datum, Fälligkeit, offener Betrag), filterbar nach Nummer, Betrag und Zeitraum; beliebig viele anhakbar. Zusätzlich direkte Eingabe einer Rechnungsnummer (mit Hinweis, falls die Rechnung nicht offen ist).
+3. **Beträge verteilen:** Vorbelegung mit dem offenen Betrag je Rechnung, älteste Fälligkeit zuerst; Betrag je Rechnung änderbar; laufende Summe und Differenz; Differenzen nach denselben Regeln (Skonto je Rechnung, Überzahlungsregel, abgezogene Gutschriften).
+4. **Bestätigen:** erst möglich, wenn die Differenz 0 oder geklärt ist; es entsteht eine Zahlung über alle gewählten Rechnungen.
+
+Möglich in der Vorschau vor dem Import und auf der Seite „Offene Kontoumsätze“ (nachträglich, mit Weg B „Buchung ersetzen“). Ein Vorschlag kann als Ausgangspunkt übernommen und um Rechnungen ergänzt oder gekürzt werden. Rechnungen verschiedener Geschäftspartner lassen sich auch manuell erst ab 1.1.1 kombinieren.
 
 **Betrag verteilen**
 
@@ -132,6 +155,8 @@ In der Vorschau: Liste der Rechnungen mit Haken und Betragsfeld, laufende Summe 
 
 **Fremdwährung** (Rechnung und Konto in verschiedenen Währungen): in 1.1.0 nicht vorgesehen; bei der Quellcode-Prüfung klären.
 
+**Hinweis für das Handbuch (Falle bei manueller Erledigung):** Wird eine importierte Bankbuchung gelöscht und der Vorgang stattdessen von Hand in Dolibarr erfasst (z. B. zwei Zahlungen für zwei Geschäftspartner), gilt der Umsatz beim nächsten überlappenden Export wieder als **neu** – die Dublettenerkennung zählt nur Importzeilen, deren Bankbuchung existiert, und die Ähnlichkeitsprüfung schlägt bei abweichenden Beträgen nicht an. Bis zum Status „manuell erledigt“ ([1.1.1](KONZEPT-1.1.1.md)) solche Umsätze **nicht löschen**, sondern unzugeordnet lassen, oder den nächsten Export erst nach dem Datum dieses Umsatzes beginnen lassen.
+
 ### F) Abgleich mit dem Kontoauszug
 
 **Entschieden (29.11.2026):** Der Abgleich erfolgt **manuell** in Dolibarr. Option „Nach dem Import als abgeglichen markieren“ in den Einstellungen, **Standard: aus**. Begründung: Exporte aus Banking-Software sind keine offiziellen Kontoauszüge, ihre Auszugsnummern sind oft nicht aussagekräftig. Sinnvoll ist die Option bei camt.053 direkt von der Bank mit echter Auszugsnummer.
@@ -142,13 +167,13 @@ In der Vorschau: Liste der Rechnungen mit Haken und Betragsfeld, laufende Summe 
 - Neue Rechte, z. B. „Kontoumsätze Vorgängen zuordnen“; zusätzlich gelten die Dolibarr-Rechte für Zahlungen.
 - Erweiterung von `llx_bankimportmc_line` um einen Zuordnungsstatus (offen / zugeordnet / ignoriert) und Verweise auf die Vorgänge.
 - Neue Seite „Offene Kontoumsätze“ zum nachträglichen Zuordnen.
-- Neue Einstellungen: Muster für Rechnungsnummern, „Eindeutige Vorschläge vorauswählen“ (ein/aus), „Nach dem Import als abgeglichen markieren“ (Standard aus), Buchhaltungskonten für sonstige Zahlungen, Schwellenwert für Kleinbeträge und Vorbelegung bei Überzahlungen.
+- Neue Einstellungen: Muster für Rechnungsnummern, „Max. Rechnungen je Kombination“ (Standard 5, 1–10), „Eindeutige Vorschläge vorauswählen“ (ein/aus), „Nach dem Import als abgeglichen markieren“ (Standard aus), Buchhaltungskonten für sonstige Zahlungen, Schwellenwert für Kleinbeträge und Vorbelegung bei Überzahlungen.
 - Handbuch: neuer Abschnitt zur Zuordnung; der Hinweis zum Arbeitsweg „entweder importieren oder Zahlungen erfassen“ aus 1.0.2 wird angepasst.
 
 ## 4. Offene Fragen
 
 - Ergebnis der Quellcode-Prüfung zu Weg B (Abschnitt 2 A), zu Überzahlungen, Guthaben und Gutschriften (Abschnitt 2 D) sowie zu Zahlungen über mehrere Rechnungen und Fremdwährung (Abschnitt 2 E).
-- Grenze der Kombinationssuche (zunächst 5 Rechnungen) in der Beta-Phase überprüfen.
+- Werte der Schutzgrenzen der Kombinationssuche (30 Rechnungen, 1 Sekunde, 5 Vorschläge) in der Beta-Phase überprüfen.
 
 ### Entschieden am 29.11.2026
 
@@ -158,4 +183,7 @@ In der Vorschau: Liste der Rechnungen mit Haken und Betragsfeld, laufende Summe 
 - Abgleich mit dem Kontoauszug: manuell, Option „als abgeglichen markieren“ standardmäßig aus (Abschnitt 2 F).
 - Unterzahlung/Skonto: Zahlung mit tatsächlichem Betrag, danach optional „mit Skonto schließen“; Gebühren im Betrag wie Unterzahlung, optional als sonstige Zahlung (Abschnitt 2 D).
 - Sammelzahlungen: eine Zahlung über mehrere Rechnungen desselben Geschäftspartners, Erkennung über Rechnungsnummern bzw. Kombinationssuche (bis 5 Rechnungen), Verteilung mit Differenzanzeige, Vorauswahl nur bei eindeutigem Treffer; verschiedene Geschäftspartner und Bank-Sammelbuchungen „als eine Buchung“ nach 1.1.1 (Abschnitt 2 E).
+- Kombinationssuche: Standard 5 Rechnungen je Kombination, einstellbar 1–10, feste Schutzgrenzen (Abschnitt 2 E).
+- Manuelle Zuordnung mehrerer Rechnungen eines Geschäftspartners in Vorschau und „Offene Kontoumsätze“, inkl. „IBAN beim Geschäftspartner speichern“ (Abschnitt 2 E).
+- Status „manuell erledigt“ für Importzeilen: nach 1.1.1 verschoben, seltener Anwendungsfall; bis dahin Hinweis im Handbuch (Abschnitt 2 E).
 - Überzahlungen: Auswahl je Fall bei der Zuordnung (Guthaben / Gutschrift / belassen / später), Vorbelegung und Schwellenwert für Kleinbeträge in den Einstellungen (Abschnitt 2 D). Buchen von Cent-Differenzen als Ertrag optional in 1.1.1.
