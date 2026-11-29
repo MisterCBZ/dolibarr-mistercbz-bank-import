@@ -31,7 +31,8 @@ Gleiches Konto, gleiches Datum und gleicher Betrag vorausgesetzt. Die **IBAN der
 |---|---|---|
 | IBAN auf beiden Seiten vorhanden und **gleich** | **wahrscheinlich Dublette** (deutlich hervorgehoben) | nicht importieren |
 | IBAN auf beiden Seiten vorhanden und **verschieden** | **keine Dublette** – Hinweis „ähnliche Buchung mit anderer IBAN“ | importieren, wenn Option „verschiedene IBAN als neu behandeln“ aktiv (Standard: an), sonst „unsicher“ |
-| IBAN fehlt auf einer Seite, **Name passt** | **wahrscheinlich Dublette** | nicht importieren |
+| IBAN fehlt auf einer Seite, **Name passt** (gleiche Wörter) | **wahrscheinlich Dublette** | nicht importieren |
+| IBAN fehlt auf einer Seite, **Name ähnlich** (ein Name enthält alle Wörter des anderen) | **unsicher (ähnlicher Name)** | nicht importieren |
 | IBAN fehlt auf einer Seite, **Name fehlt** beim vorhandenen Eintrag | **unsicher** (Absender kann nicht ausgeschlossen werden) | nicht importieren |
 | IBAN fehlt auf einer Seite, **Name eindeutig verschieden** | **unsicher (anderer Absender)**, schwächer markiert | nicht importieren, optional als „neu“ behandelbar (Einstellung) |
 
@@ -47,10 +48,21 @@ Alle nicht importierten Fälle können wie bisher in der Vorschau einzeln angeha
 ### Vergleich des Absenders
 
 - **IBAN vor Name:** Stammt die vorhandene Buchung aus diesem Modul, wird die IBAN der Gegenpartei aus `llx_bankimportmc_line` verglichen (normalisiert: ohne Leerzeichen, Großbuchstaben). Liegt die IBAN auf beiden Seiten vor, entscheidet sie allein; der Name wird dann nicht mehr betrachtet.
-- **Name normalisiert**, wie beim Dublettenschlüssel: Kleinbuchstaben, nur Buchstaben und Ziffern, Umlaute vereinheitlicht.
-- Verglichen wird mit dem Feld **„Auftraggeber/Empfänger“ und mit der Bezeichnung** der vorhandenen Buchung.
-- **„Enthalten in“ genügt**, keine exakte Gleichheit: Ist der kürzere normalisierte Name im längeren Text enthalten, gilt der Absender als gleich. Eine Mindestlänge (z. B. 4 Zeichen) verhindert Zufallstreffer.
-- **„Name eindeutig verschieden“** gilt nur, wenn bei der vorhandenen Buchung ein Name vorhanden ist und keiner der Vergleiche passt.
+- **Namen werden wortweise verglichen**, nicht als Zeichenkette. Ein reines „enthalten in“ mit Mindestlänge ist ungeeignet: Ein kurzer Name wie „Mustermann“ wäre in „Mustermann Bau“ **und** in „Mustermann Metall“ enthalten – unabhängig davon, wie lang er ist.
+- **Normalisierung für den Namensvergleich:** Großschreibung und Umlaute vereinheitlicht wie beim Dublettenschlüssel, aber **Wortgrenzen bleiben erhalten**. Satzzeichen trennen Wörter.
+- **Unwichtige Wörter werden ignoriert:** Rechtsformen und Füllwörter (z. B. GmbH, mbH, AG, KG, Co, UG, OHG, eV, Inh, und, &) sowie Wörter mit weniger als 3 Zeichen. Die Liste ist im Code hinterlegt.
+- **Bewertung** (Beispiele mit erfundenen Namen):
+
+| Vergleich der Wörter | Beispiel | Ergebnis |
+|---|---|---|
+| gleiche Wörter | „Mustermann Bau GmbH“ ↔ „MUSTERMANN BAU“ | Name **passt** → wahrscheinlich Dublette |
+| ein Name enthält alle Wörter des anderen, aber nicht umgekehrt | „Mustermann“ ↔ „Mustermann Bau“ | Name **ähnlich** → höchstens **unsicher**, nie „wahrscheinlich Dublette“ |
+| beide Namen haben eigene Wörter | „Mustermann Bau“ ↔ „Mustermann Metall“ | Name **verschieden** |
+| nach dem Ignorieren bleibt bei einem Namen kein Wort übrig | „GmbH & Co KG“ | wie **Name fehlt** behandeln |
+
+- Verglichen wird mit dem Feld **„Auftraggeber/Empfänger“** der vorhandenen Buchung. Ist es leer, wird die **Bezeichnung** („Name – Verwendungszweck“) verwendet: Dann müssen **alle Wörter des neuen Namens** in der Bezeichnung vorkommen, sonst gilt der Name als verschieden. Beispiel: „Mustermann Metall“ passt nicht zu „Mustermann Bau – RE 123“, weil „metall“ fehlt. Weil die Bezeichnung zusätzliche Wörter aus dem Verwendungszweck enthält, ergibt dieser Vergleich höchstens „Name ähnlich“, nicht „Name passt“.
+- Ein gemeinsames Wort allein reicht also nie für „wahrscheinlich Dublette“.
+- **„Name eindeutig verschieden“** gilt nur, wenn bei der vorhandenen Buchung ein Name vorhanden ist und die Wörter verschieden sind.
 
 ### Neue Einstellung „Ähnlichkeitsprüfung“
 
@@ -82,8 +94,8 @@ Nachteil: mehr Fehlalarme. Deshalb nur als Option.
 - **Vorschau:** neuer Status „wahrscheinlich Dublette“, Grund jeweils am Status sichtbar, Zähler entsprechend erweitert. Fälle „wahrscheinlich Dublette“ werden **nicht eingeklappt**, sondern wie alle anderen Buchungen vollständig angezeigt, damit sie geprüft werden können (entschieden 29.11.2026).
 - **Importverlauf:** zusätzlicher Zähler für „wahrscheinlich Dublette“.
 - **Handbuch:** Abschnitte 6 (Status), 9 (Quellwechsel) und 13 (Einstellungen) anpassen.
-- **Tests:** Fälle für gleiche/verschiedene IBAN, fehlende IBAN auf einer Seite, gleiche/verschiedene/leere Namen, „enthalten in“, Mindestlänge, beide Optionen und Datumstoleranz ergänzen.
+- **Tests:** Fälle für gleiche/verschiedene IBAN, fehlende IBAN auf einer Seite, gleiche/ähnliche/verschiedene/leere Namen, Namen nur aus Rechtsformen, Vergleich mit der Bezeichnung, beide Optionen und Datumstoleranz ergänzen.
 
 ## 3. Offene Fragen
 
-- Reicht eine Mindestlänge von 4 Zeichen beim Namensvergleich?
+- Keine. (Entschieden 29.11.2026: Mindestlänge beim Namensvergleich ersetzt durch wortweisen Vergleich.)
