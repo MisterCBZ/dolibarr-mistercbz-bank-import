@@ -80,8 +80,28 @@ Vorschlag (noch nicht entschieden):
 - **Unterzahlung / Skonto:** Zahlung mit dem tatsächlichen Betrag anlegen. Danach bietet das Modul an, die Rechnung mit dem Dolibarr-Abschlussgrund „Skonto“ zu schließen (inkl. Steuerkorrektur). Ohne Bestätigung bleibt die Rechnung teilweise bezahlt.
 - **Gebühren im Betrag enthalten** (z. B. PayPal): wie Unterzahlung; die Gebühr optional als sonstige Zahlung, falls sie in der Datei getrennt ausgewiesen ist.
 - **Sammelzahlung:** Verteilung auf mehrere Rechnungen; die Summe muss genau stimmen.
-- **Überzahlung:** Dolibarr kann einen bei einer Rechnung zu viel erhaltenen Betrag in ein **Guthaben** (absoluten Rabatt) des Kunden umwandeln, das bei künftigen Rechnungen verrechnet wird – alternativ wird eine Gutschrift erstellt. Für Lieferanten gibt es das Gegenstück (zu viel gezahlt). Einschränkung: Aus einem so entstandenen Guthaben lässt sich in Dolibarr keine Rückzahlung direkt auslösen; soll Geld zurückgezahlt werden, ist der Weg über eine Gutschrift mit Erstattung sauberer.
-  Mögliche Umsetzung in 1.1.0: Die Zahlung wird mit dem vollen Betrag angelegt, danach bietet das Modul an, den Überschuss in ein Guthaben umzuwandeln. Alternativ: Überzahlungen in 1.1.0 nur anzeigen und manuell in Dolibarr klären.
+- **Überzahlung – entschieden (29.11.2026):**
+  Hintergrund: Dolibarr kann einen bei einer Rechnung zu viel erhaltenen Betrag in ein **Guthaben** (absoluten Rabatt) des Geschäftspartners umwandeln, das bei künftigen Rechnungen verrechnet wird, oder es wird eine **Gutschrift** erstellt. Aus einem Guthaben lässt sich in Dolibarr keine Rückzahlung direkt auslösen; soll Geld zurückgezahlt werden, ist die Gutschrift mit Erstattung der sauberere Weg.
+
+  Umsetzung in 1.1.0: Die Entscheidung fällt **je Überzahlung direkt bei der Zuordnung** (Mapping). Die Zahlung wird mit dem vollen Betrag angelegt; übersteigt er den offenen Betrag, erscheint eine Auswahl:
+
+  | Auswahl | Wirkung |
+  |---|---|
+  | **Guthaben** | Überschuss wird beim Geschäftspartner als verfügbares Guthaben angelegt |
+  | **Gutschrift** | für den Überschuss wird eine Gutschrift angelegt (später erstatten oder verrechnen) |
+  | **Überzahlung belassen** | Rechnung gilt als bezahlt, der Überschuss bleibt ohne weiteres Dokument stehen (Konto des Geschäftspartners in der Buchhaltung bleibt um den Betrag nicht ausgeglichen) |
+  | **Später entscheiden** | nur die Zahlung wird angelegt; Guthaben/Gutschrift danach in der Rechnung in Dolibarr |
+
+  Einstellungen:
+  - **Schwellenwert für Kleinbeträge** (z. B. 1,00 €): Überzahlungen bis zu diesem Betrag werden mit „Überzahlung belassen“ vorbelegt.
+  - **Vorbelegung für größere Überzahlungen** (Standard: Guthaben).
+  - Die Vorbelegung kann je Fall geändert werden.
+
+  Das Buchen von Cent-Differenzen als Ertrag („Weg 2“) folgt optional in [Version 1.1.1](KONZEPT-1.1.1.md).
+
+  Hinweis: Wie Kleinbeträge steuerlich und buchhalterisch zu behandeln sind (als Ertrag ausbuchen oder als Verbindlichkeit stehen lassen), sollte mit dem Steuerberater geklärt werden; das Modul unterstützt beide Wege.
+
+  Im Quellcode zu prüfen: ob eine Zahlung über dem offenen Betrag ohne Weiteres angelegt werden kann und wie Dolibarr die Rechnung dann einstuft; welche Funktionen Guthaben bzw. Gutschrift aus dem Überschuss erzeugen.
 
 ### E) Abgleich mit dem Kontoauszug
 
@@ -93,12 +113,12 @@ Vorschlag (noch nicht entschieden):
 - Neue Rechte, z. B. „Kontoumsätze Vorgängen zuordnen“; zusätzlich gelten die Dolibarr-Rechte für Zahlungen.
 - Erweiterung von `llx_bankimportmc_line` um einen Zuordnungsstatus (offen / zugeordnet / ignoriert) und Verweise auf die Vorgänge.
 - Neue Seite „Offene Kontoumsätze“ zum nachträglichen Zuordnen.
-- Neue Einstellungen: „Eindeutige Vorschläge vorauswählen“ (ein/aus), „Nach dem Import als abgeglichen markieren“ (Standard aus), Buchhaltungskonten für sonstige Zahlungen.
+- Neue Einstellungen: „Eindeutige Vorschläge vorauswählen“ (ein/aus), „Nach dem Import als abgeglichen markieren“ (Standard aus), Buchhaltungskonten für sonstige Zahlungen, Schwellenwert für Kleinbeträge und Vorbelegung bei Überzahlungen.
 - Handbuch: neuer Abschnitt zur Zuordnung; der Hinweis zum Arbeitsweg „entweder importieren oder Zahlungen erfassen“ aus 1.0.2 wird angepasst.
 
 ## 4. Offene Fragen
 
-- Behandlung von Überzahlungen: Überschuss als Guthaben anbieten oder nur anzeigen (Abschnitt 2 D)? Skonto- und Gebührenregel bestätigen.
+- Skonto- und Gebührenregel bestätigen (Abschnitt 2 D).
 - Ergebnis der Quellcode-Prüfung zu Weg B (Abschnitt 2 A).
 
 ### Entschieden am 29.11.2026
@@ -107,3 +127,4 @@ Vorschlag (noch nicht entschieden):
 - Nachträgliche Zuordnung: Weg B „Buchung ersetzen“, sofern der Quellcode nichts Gravierendes dagegen zeigt (Abschnitt 2 A).
 - Vorauswahl eindeutiger Vorschläge: per Einstellung ein-/ausschaltbar, in der Beta testen, ggf. später entfernen (Abschnitt 2 B).
 - Abgleich mit dem Kontoauszug: manuell, Option „als abgeglichen markieren“ standardmäßig aus (Abschnitt 2 E).
+- Überzahlungen: Auswahl je Fall bei der Zuordnung (Guthaben / Gutschrift / belassen / später), Vorbelegung und Schwellenwert für Kleinbeträge in den Einstellungen (Abschnitt 2 D). Buchen von Cent-Differenzen als Ertrag optional in 1.1.1.

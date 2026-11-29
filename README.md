@@ -34,7 +34,8 @@ Dolibarr-Modul zum Import von Kontoumsätzen aus **camt-Dateien** (ISO 20022) je
 - [Benutzerhandbuch](docs/HANDBUCH.md)
 - [Konzept Version 1.0.1](docs/KONZEPT-1.0.1.md)
 - [Konzept Version 1.0.2](docs/KONZEPT-1.0.2.md)
-- [Konzept Version 1.1.0 (Idee: Zuordnung zu Vorgängen)](docs/KONZEPT-1.1.0.md)
+- [Konzept Version 1.1.0 (in Planung: Zuordnung zu Vorgängen)](docs/KONZEPT-1.1.0.md)
+- [Konzept Version 1.1.1 (in Planung: Kleinbeträge als Ertrag, optional)](docs/KONZEPT-1.1.1.md)
 - [Änderungen](ChangeLog.md)
 
 ## Schnellstart
