@@ -96,7 +96,14 @@ if ($action === 'update') {
 		dolibarr_set_const($db, 'BANKIMPORTMC_DEFAULT_TYPE_CREDIT', $typeCredit, 'chaine', 0, '', $conf->entity);
 		dolibarr_set_const($db, 'BANKIMPORTMC_DEFAULT_TYPE_DEBIT', $typeDebit, 'chaine', 0, '', $conf->entity);
 		dolibarr_set_const($db, 'BANKIMPORTMC_PURPOSE_KEY_LEN', (string) $purposeLen, 'chaine', 0, '', $conf->entity);
-		dolibarr_set_const($db, 'BANKIMPORTMC_CHECK_SIMILAR', GETPOST('BANKIMPORTMC_CHECK_SIMILAR', 'alpha') ? '1' : '0', 'chaine', 0, '', $conf->entity);
+		$simMode = GETPOST('BANKIMPORTMC_SIMILAR_MODE', 'aZ09');
+		if (!in_array($simMode, array('off', 'graded', 'strict'))) {
+			$simMode = 'graded';
+		}
+		dolibarr_set_const($db, 'BANKIMPORTMC_SIMILAR_MODE', $simMode, 'chaine', 0, '', $conf->entity);
+		dolibarr_set_const($db, 'BANKIMPORTMC_SIMILAR_DIFF_IBAN_NEW', GETPOST('BANKIMPORTMC_SIMILAR_DIFF_IBAN_NEW', 'alpha') ? '1' : '0', 'chaine', 0, '', $conf->entity);
+		dolibarr_set_const($db, 'BANKIMPORTMC_SIMILAR_DIFF_NAME_NEW', GETPOST('BANKIMPORTMC_SIMILAR_DIFF_NAME_NEW', 'alpha') ? '1' : '0', 'chaine', 0, '', $conf->entity);
+		dolibarr_set_const($db, 'BANKIMPORTMC_SIMILAR_DATE_TOL', (string) max(0, min(2, (int) GETPOST('BANKIMPORTMC_SIMILAR_DATE_TOL', 'int'))), 'chaine', 0, '', $conf->entity);
 		dolibarr_set_const($db, 'BANKIMPORTMC_SET_NUM_RELEVE', GETPOST('BANKIMPORTMC_SET_NUM_RELEVE', 'alpha') ? '1' : '0', 'chaine', 0, '', $conf->entity);
 		dolibarr_set_const($db, 'BANKIMPORTMC_MAX_FILESIZE_MB', (string) $maxMb, 'chaine', 0, '', $conf->entity);
 		setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
@@ -157,8 +164,25 @@ print '<textarea name="BANKIMPORTMC_GVC_MAP" rows="10" class="flat minwidth300 q
 print '<tr class="oddeven"><td>'.$langs->trans('BankImportMCSetPurposeLen').'<br><span class="opacitymedium small">'.$langs->trans('BankImportMCSetPurposeLenHelp').'</span></td><td>';
 print '<input type="number" min="-1" class="flat width75" name="BANKIMPORTMC_PURPOSE_KEY_LEN" value="'.((int) $s['purpose_len']).'"></td></tr>';
 
-print '<tr class="oddeven"><td>'.$langs->trans('BankImportMCSetCheckSimilar').'<br><span class="opacitymedium small">'.$langs->trans('BankImportMCSetCheckSimilarHelp').'</span></td><td>';
-print '<input type="checkbox" name="BANKIMPORTMC_CHECK_SIMILAR" value="1"'.($s['check_similar'] ? ' checked' : '').'></td></tr>';
+print '<tr class="oddeven"><td>'.$langs->trans('BankImportMCSetSimilarMode').'<br><span class="opacitymedium small">'.$langs->trans('BankImportMCSetSimilarModeHelp').'</span></td><td>';
+print '<select name="BANKIMPORTMC_SIMILAR_MODE" class="flat minwidth300">';
+foreach (array('off' => 'BankImportMCSimilarOff', 'graded' => 'BankImportMCSimilarGraded', 'strict' => 'BankImportMCSimilarStrict') as $k => $lbl) {
+	print '<option value="'.$k.'"'.($s['similar_mode'] === $k ? ' selected' : '').'>'.$langs->trans($lbl).'</option>';
+}
+print '</select></td></tr>';
+
+print '<tr class="oddeven"><td>'.$langs->trans('BankImportMCSetDiffIbanNew').'<br><span class="opacitymedium small">'.$langs->trans('BankImportMCSetDiffIbanNewHelp').'</span></td><td>';
+print '<input type="checkbox" name="BANKIMPORTMC_SIMILAR_DIFF_IBAN_NEW" value="1"'.($s['similar_diff_iban_new'] ? ' checked' : '').'></td></tr>';
+
+print '<tr class="oddeven"><td>'.$langs->trans('BankImportMCSetDiffNameNew').'<br><span class="opacitymedium small">'.$langs->trans('BankImportMCSetDiffNameNewHelp').'</span></td><td>';
+print '<input type="checkbox" name="BANKIMPORTMC_SIMILAR_DIFF_NAME_NEW" value="1"'.($s['similar_diff_name_new'] ? ' checked' : '').'></td></tr>';
+
+print '<tr class="oddeven"><td>'.$langs->trans('BankImportMCSetDateTol').'<br><span class="opacitymedium small">'.$langs->trans('BankImportMCSetDateTolHelp').'</span></td><td>';
+print '<select name="BANKIMPORTMC_SIMILAR_DATE_TOL" class="flat">';
+foreach (array(0, 1, 2) as $t) {
+	print '<option value="'.$t.'"'.($s['similar_date_tol'] == $t ? ' selected' : '').'>'.($t ? '± '.$t.' '.$langs->trans($t == 1 ? 'Day' : 'Days') : $langs->trans('BankImportMCDateTolNone')).'</option>';
+}
+print '</select></td></tr>';
 
 print '<tr class="oddeven"><td>'.$langs->trans('BankImportMCSetNumReleve').'<br><span class="opacitymedium small">'.$langs->trans('BankImportMCSetNumReleveHelp').'</span></td><td>';
 print '<input type="checkbox" name="BANKIMPORTMC_SET_NUM_RELEVE" value="1"'.($s['set_num_releve'] ? ' checked' : '').'></td></tr>';

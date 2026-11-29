@@ -61,10 +61,10 @@ BankImportMCBalanceDolibarr=Saldo in Dolibarr vor dem %s
 BankImportMCBalanceOk=stimmt
 BankImportMCBalanceMismatch=stimmt nicht – Datei unvollständig?
 BankImportMCBalanceDiffers=weicht ab – Lücke oder Dubletten?
-BankImportMCCounts=%s Buchungen: %s neu, %s bereits vorhanden, %s vorgemerkt, %s vor Stichtag, %s unsicher
+BankImportMCCounts=%s Buchungen: %s neu, %s bereits vorhanden, %s vorgemerkt, %s vor Stichtag, %s unsicher, %s wahrscheinlich Dublette
 BankImportMCImportQ=Import
 BankImportMCWillBeImported=wird importiert
-BankImportMCConfirmText=Es werden %s neue Buchungen importiert. %s unsichere Buchungen werden nur importiert, wenn du sie angehakt hast.
+BankImportMCConfirmText=Es werden %s Buchungen importiert. %s Buchungen haben ein Auswahlfeld: angehakte werden importiert, nicht angehakte nicht. Nach Änderungen an der Auswahl „Aktualisieren“ klicken, um die Zähler neu zu berechnen.
 BankImportMCDoImport=Jetzt importieren
 BankImportMCNothingToImport=Es gibt nichts zu importieren.
 BankImportMCImportDone=Import abgeschlossen: %s Buchungen importiert, %s bereits vorhanden, %s vorgemerkte übersprungen.
@@ -72,7 +72,6 @@ BankImportMCImportRolledBack=Der Import wurde wegen eines Fehlers vollständig z
 BankImportMCNoteSkippedNoAccount=Auszug für %s übersprungen: kein Zielkonto ausgewählt.
 BankImportMCNoteSkippedError=Auszug für %s übersprungen: Fehler (z. B. Währung).
 BankImportMCReasonSameRef=Eine Buchung mit derselben Bankreferenz wurde bereits importiert, der Inhalt weicht aber ab.
-BankImportMCReasonSimilar=In Dolibarr gibt es bereits eine Buchung mit gleichem Datum und Betrag (z. B. manuell erfasst, anders importiert oder aus einer anderen Quelle).
 
 # Status
 BankImportMCStatusNew=neu
@@ -124,7 +123,7 @@ BankImportMCColDuplicate=Vorhanden
 BankImportMCColPending=Vorgemerkt
 BankImportMCColCutoff=Vor Stichtag
 BankImportMCColUncertain=Unsicher
-BankImportMCCountsImported=%s Buchungen in der Datei: %s importiert, %s bereits vorhanden, %s vorgemerkt, %s vor Stichtag, %s unsicher
+BankImportMCCountsImported=%s Buchungen in der Datei: %s importiert, %s bereits vorhanden, %s vorgemerkt, %s vor Stichtag, %s unsicher, %s wahrscheinlich Dublette
 BankImportMCBankLine=Bankbuchung
 BankImportMCBankLineDeleted=in Dolibarr gelöscht
 BankImportMCNoLinesImported=Aus dieser Datei wurden keine Buchungen importiert.
@@ -142,8 +141,6 @@ BankImportMCSetGvcMapHelp=Eine Zeile je Code, z. B. 105=PRE. Codes ohne Zuordnun
 BankImportMCResetGvcMap=Vorbelegung wiederherstellen
 BankImportMCSetPurposeLen=Verwendungszweck im Dublettenschlüssel
 BankImportMCSetPurposeLenHelp=0 = gesamter Verwendungszweck, eine Zahl = nur so viele Zeichen (nach Normalisierung), -1 = Verwendungszweck nicht verwenden.
-BankImportMCSetCheckSimilar=Ähnliche Buchungen als „unsicher“ markieren
-BankImportMCSetCheckSimilarHelp=Prüft, ob es in Dolibarr bereits eine Buchung mit gleichem Datum und Betrag gibt, die nicht aus diesem Import stammt.
 BankImportMCSetNumReleve=Auszugsnummer aus der Datei übernehmen
 BankImportMCSetNumReleveHelp=Übernimmt ElctrncSeqNb bzw. LglSeqNb als Kontoauszugsnummer. Bei Exporten aus Banking-Software oft nicht aussagekräftig.
 BankImportMCSetMaxSize=Maximale Dateigröße
@@ -157,3 +154,34 @@ BankImportMCNoAccounts=Keine offenen Bankkonten vorhanden.
 BankImportMCMapTitle=Gespeicherte Kontozuordnungen
 BankImportMCMapHelp=Zuordnungen von Kontokennungen aus Dateien (z. B. bei Konten ohne IBAN) zu Dolibarr-Konten. Sie werden im Importassistenten angelegt.
 BankImportMCNoMap=Keine gespeicherten Zuordnungen.
+
+
+# 1.0.2
+BankImportMCStatusProbable=wahrscheinlich Dublette
+BankImportMCColProbable=Wahrsch. Dublette
+BankImportMCReasonSameIban=In Dolibarr gibt es bereits eine Buchung mit gleichem Datum, Betrag und gleicher IBAN der Gegenpartei.
+BankImportMCReasonSameIbanOtherDate=In Dolibarr gibt es eine Buchung mit gleichem Betrag und gleicher IBAN, aber anderem Datum (innerhalb der Datumstoleranz).
+BankImportMCReasonDiffIban=In Dolibarr gibt es eine Buchung mit gleichem Datum und Betrag, aber anderer IBAN der Gegenpartei.
+BankImportMCReasonDiffIbanNew=Ähnliche Buchung (gleiches Datum und Betrag) mit anderer IBAN vorhanden – wird als neu importiert, kann abgewählt werden.
+BankImportMCReasonSameName=In Dolibarr gibt es bereits eine Buchung mit gleichem Datum, Betrag und gleichem Namen der Gegenpartei (ohne IBAN-Vergleich).
+BankImportMCReasonSameNameOtherDate=In Dolibarr gibt es eine Buchung mit gleichem Betrag und gleichem Namen, aber anderem Datum (innerhalb der Datumstoleranz).
+BankImportMCReasonSimilarName=In Dolibarr gibt es eine Buchung mit gleichem Datum und Betrag und ähnlichem Namen (ein Name enthält alle Wörter des anderen).
+BankImportMCReasonDiffName=In Dolibarr gibt es eine Buchung mit gleichem Datum und Betrag, aber anderem Namen der Gegenpartei (ohne IBAN).
+BankImportMCReasonDiffNameNew=Ähnliche Buchung (gleiches Datum und Betrag) mit anderem Namen vorhanden – wird als neu importiert, kann abgewählt werden.
+BankImportMCReasonNoName=In Dolibarr gibt es eine Buchung mit gleichem Datum und Betrag ohne Namen bzw. IBAN der Gegenpartei (z. B. manuell erfasst) – eine Dublette kann nicht ausgeschlossen werden.
+BankImportMCSimilarEntry=vorhandene Buchung %s ansehen
+BankImportMCCanDeselect=Wird importiert – Haken entfernen, um diese Buchung nicht zu importieren.
+BankImportMCTickToImport=Anhaken, um diese Buchung trotzdem zu importieren.
+BankImportMCDoubleBookingNotice=Ein Weg je Konto: Entweder Kontoumsätze mit BankImport-MC importieren oder Zahlungen zu Rechnungen mit Bankbuchung erfassen – nicht beides für dieselben Umsätze, sonst entstehen doppelte Bankbuchungen. Jede in Dolibarr erfasste Zahlung erzeugt selbst eine Bankbuchung.
+BankImportMCSetSimilarMode=Ähnlichkeitsprüfung
+BankImportMCSetSimilarModeHelp=Vergleicht neue Buchungen mit vorhandenen Buchungen gleichen Betrags, die nicht aus dieser Datei stammen (z. B. manuell erfasst oder aus einer anderen Quelle). Die IBAN der Gegenpartei hat Vorrang, sonst wird der Name wortweise verglichen.
+BankImportMCSimilarOff=aus
+BankImportMCSimilarGraded=abgestuft: wahrscheinliche und unsichere Fälle markieren (empfohlen)
+BankImportMCSimilarStrict=streng: nur bei gleicher IBAN bzw. gleichem Namen markieren
+BankImportMCSetDiffIbanNew=Ähnliche Buchungen mit verschiedener IBAN als neu behandeln
+BankImportMCSetDiffIbanNewHelp=Verschiedene IBAN auf beiden Seiten bedeutet mit großer Sicherheit eine andere Buchung. Sie wird importiert, kann in der Vorschau aber abgewählt werden.
+BankImportMCSetDiffNameNew=Ähnliche Buchungen mit eindeutig anderem Namen als neu behandeln
+BankImportMCSetDiffNameNewHelp=Nur wirksam, wenn keine IBAN verglichen werden kann. Namen werden je Quelle oft unterschiedlich geschrieben, deshalb standardmäßig aus.
+BankImportMCSetDateTol=Datumstoleranz der Ähnlichkeitsprüfung
+BankImportMCSetDateTolHelp=Findet auch Buchungen mit um 1 oder 2 Tage abweichendem Datum. Solche Treffer werden höchstens als „unsicher“ markiert. Mehr Fehlalarme möglich.
+BankImportMCDateTolNone=keine (nur gleiches Datum)

@@ -66,10 +66,27 @@ class BankImportMCProcessor
 			'type_credit' => getDolGlobalString('BANKIMPORTMC_DEFAULT_TYPE_CREDIT', 'VIR'),
 			'type_debit' => getDolGlobalString('BANKIMPORTMC_DEFAULT_TYPE_DEBIT', 'VIR'),
 			'purpose_len' => (int) getDolGlobalString('BANKIMPORTMC_PURPOSE_KEY_LEN', '0'),
-			'check_similar' => (getDolGlobalString('BANKIMPORTMC_CHECK_SIMILAR', '1') === '1'),
+			'similar_mode' => $this->getSimilarMode(),
+			'similar_diff_iban_new' => (getDolGlobalString('BANKIMPORTMC_SIMILAR_DIFF_IBAN_NEW', '1') === '1'),
+			'similar_diff_name_new' => (getDolGlobalString('BANKIMPORTMC_SIMILAR_DIFF_NAME_NEW', '0') === '1'),
+			'similar_date_tol' => max(0, min(2, (int) getDolGlobalString('BANKIMPORTMC_SIMILAR_DATE_TOL', '0'))),
 			'set_num_releve' => (getDolGlobalString('BANKIMPORTMC_SET_NUM_RELEVE', '0') === '1'),
 			'max_mb' => max(1, (int) getDolGlobalString('BANKIMPORTMC_MAX_FILESIZE_MB', '20')),
 		);
+	}
+
+	/**
+	 * Mode of the similarity check. Falls back to the 1.0.1 checkbox BANKIMPORTMC_CHECK_SIMILAR.
+	 *
+	 * @return string 'off' | 'graded' | 'strict'
+	 */
+	public function getSimilarMode()
+	{
+		$mode = getDolGlobalString('BANKIMPORTMC_SIMILAR_MODE', '');
+		if (in_array($mode, array('off', 'graded', 'strict'))) {
+			return $mode;
+		}
+		return (getDolGlobalString('BANKIMPORTMC_CHECK_SIMILAR', '1') === '1') ? 'graded' : 'off';
 	}
 
 	/**
@@ -313,14 +330,23 @@ class BankImportMCProcessor
 				if ($l['acct_svcr_ref'] !== '' && isset($knownRefs[$l['acct_svcr_ref']])) {
 					$lines[$i]['class'] = BankImportMCLogic::ST_UNCERTAIN;
 					$lines[$i]['class_reason'] = 'BankImportMCReasonSameRef';
-				} elseif ($s['check_similar'] && $this->hasSimilar($fk_account, $l, array_keys($keys))) {
-					$lines[$i]['class'] = BankImportMCLogic::ST_UNCERTAIN;
-					$lines[$i]['class_reason'] = 'BankImportMCReasonSimilar';
+				} elseif ($s['similar_mode'] !== 'off') {
+					$results = array();
+					foreach ($this->findSimilar($fk_account, $l, array_keys($keys), $s['similar_date_tol']) as $cand) {
+						$r = BankImportMCLogic::evaluateSimilar($l, $cand);
+						$r['fk_bank'] = $cand['fk_bank'];
+						$results[] = $r;
+					}
+					$dec = BankImportMCLogic::decideSimilar($results, $s['similar_mode'], $s['similar_diff_iban_new'], $s['similar_diff_name_new']);
+					$lines[$i]['class'] = $dec['class'];
+					$lines[$i]['class_reason'] = $dec['reason'];
+					$lines[$i]['selectable'] = $dec['selectable'];
+					$lines[$i]['similar_bank'] = $dec['similar_bank'];
 				}
 			}
 		}
 
-		$counts = array('total' => count($lines), 'new' => 0, 'duplicate' => 0, 'pending' => 0, 'cutoff' => 0, 'uncertain' => 0);
+		$counts = array('total' => count($lines), 'new' => 0, 'duplicate' => 0, 'pending' => 0, 'cutoff' => 0, 'uncertain' => 0, 'probable' => 0);
 		foreach ($lines as $l) {
 			if (isset($counts[$l['class']])) {
 				$counts[$l['class']]++;
@@ -394,35 +420,52 @@ class BankImportMCProcessor
 	}
 
 	/**
-	 * Is there a bank line with same date and amount that is not one of the lines of this file?
-	 * (catches lines entered manually, imported by another module, or by another source)
+	 * Existing bank entries with same account and amount and a booking date within the tolerance,
+	 * that are not lines of this statement (catches entries entered manually, imported by another
+	 * module or by another source).
 	 *
 	 * @param  int   $fk_account Account
 	 * @param  array $line       Line
 	 * @param  array $fileKeys   All keys of the statement
-	 * @return bool
+	 * @param  int   $tolerance  Date tolerance in days (0-2)
+	 * @return array             List of array('fk_bank', 'dateo', 'emetteur', 'label', 'cp_iban')
 	 */
-	public function hasSimilar($fk_account, $line, $fileKeys)
+	public function findSimilar($fk_account, $line, $fileKeys, $tolerance = 0)
 	{
-		if ($line['booking_date'] === '') {
-			return false;
+		$res = array();
+		if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $line['booking_date'])) {
+			return $res;
 		}
+		$base = strtotime($line['booking_date'].' 12:00:00');
+		$from = date('Y-m-d', $base - $tolerance * 86400);
+		$to = date('Y-m-d', $base + $tolerance * 86400);
+
 		$in = array();
 		foreach ($fileKeys as $k) {
 			$in[] = "'".$this->db->escape($k)."'";
 		}
-		$sql = "SELECT COUNT(b.rowid) as nb FROM ".MAIN_DB_PREFIX."bank as b";
+		$sql = "SELECT b.rowid, b.dateo, b.emetteur, b.label, l.cp_iban FROM ".MAIN_DB_PREFIX."bank as b";
+		$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."bankimportmc_line as l ON l.fk_bank = b.rowid";
 		$sql .= " WHERE b.fk_account = ".((int) $fk_account);
-		$sql .= " AND b.dateo = '".$this->db->escape($line['booking_date'])."'";
+		$sql .= " AND b.dateo >= '".$this->db->escape($from)."' AND b.dateo <= '".$this->db->escape($to)."'";
 		$sql .= " AND ABS(b.amount - (".((float) $line['amount']).")) < 0.005";
 		if (count($in)) {
-			$sql .= " AND NOT EXISTS (SELECT 1 FROM ".MAIN_DB_PREFIX."bankimportmc_line as l WHERE l.fk_bank = b.rowid AND l.dedup_key IN (".implode(',', $in)."))";
+			$sql .= " AND NOT EXISTS (SELECT 1 FROM ".MAIN_DB_PREFIX."bankimportmc_line as l2 WHERE l2.fk_bank = b.rowid AND l2.dedup_key IN (".implode(',', $in)."))";
 		}
+		$sql .= " ORDER BY b.rowid";
 		$resql = $this->db->query($sql);
-		if ($resql && ($obj = $this->db->fetch_object($resql))) {
-			return ((int) $obj->nb > 0);
+		if ($resql) {
+			while ($obj = $this->db->fetch_object($resql)) {
+				$res[] = array(
+					'fk_bank' => (int) $obj->rowid,
+					'dateo' => substr((string) $obj->dateo, 0, 10),
+					'emetteur' => (string) $obj->emetteur,
+					'label' => (string) $obj->label,
+					'cp_iban' => (string) $obj->cp_iban,
+				);
+			}
 		}
-		return false;
+		return $res;
 	}
 
 	/**
@@ -539,6 +582,7 @@ class BankImportMCProcessor
 		$sql .= " nb_total = ".((int) $c['total']).", nb_new = ".((int) $c['new']).", nb_duplicate = ".((int) $c['duplicate']);
 		$sql .= ", nb_pending = ".((int) $c['pending']).", nb_cutoff = ".((int) $c['cutoff']).", nb_uncertain = ".((int) $c['uncertain']);
 		$sql .= ", nb_uncertain_imported = ".((int) $c['uncertain_imported']).", nb_error = ".((int) $c['error']);
+		$sql .= ", nb_probable = ".((int) (isset($c['probable']) ? $c['probable'] : 0));
 		$sql .= ", note = '".$this->db->escape($note)."'";
 		$sql .= " WHERE rowid = ".((int) $fileid);
 		return $this->db->query($sql) ? 1 : -1;

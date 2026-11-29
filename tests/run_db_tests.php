@@ -204,7 +204,47 @@ check($cfg['import_from_date'] === '', 'cut-off cleared');
 echo "\nSimilar entry (manually entered) -> uncertain\n";
 $db->pdo->exec("INSERT INTO llx_bank (fk_account, dateo, datev, amount, label) VALUES (2, '2026-11-01', '2026-11-01', -99.90, 'manuell')");
 $prep = $proc->prepareStatement($s02, 2);
-check($prep['counts']['uncertain'] == 1 && $prep['lines'][0]['class_reason'] === 'BankImportMCReasonSimilar', 'manual entry with same date/amount detected');
+check($prep['counts']['uncertain'] == 1 && $prep['lines'][0]['class_reason'] === 'BankImportMCReasonDiffName', 'manual entry without matching name -> uncertain (default)');
+check($prep['lines'][0]['similar_bank'] > 0, 'link to the existing entry');
+
+echo "\nGraded similarity against the database (1.0.2)\n";
+// Entry with same name in "emetteur" -> probable duplicate
+$db->pdo->exec("DELETE FROM llx_bank WHERE fk_account = 2");
+$db->pdo->exec("INSERT INTO llx_bank (fk_account, dateo, datev, amount, label, emetteur) VALUES (2, '2026-11-01', '2026-11-01', -99.90, 'Server', 'HOSTING KG')");
+$prep = $proc->prepareStatement($s02, 2);
+check($prep['counts']['probable'] == 1, 'same name -> probable duplicate');
+
+// Entry imported from another source with a different IBAN -> new, deselectable
+$db->pdo->exec("DELETE FROM llx_bank WHERE fk_account = 2");
+$db->pdo->exec("INSERT INTO llx_bank (fk_account, dateo, datev, amount, label, emetteur) VALUES (2, '2026-11-01', '2026-11-01', -99.90, 'Anderer', 'Hosting KG')");
+$bid = (int) $db->pdo->lastInsertId();
+$db->pdo->exec("INSERT INTO llx_bankimportmc_line (entity, fk_file, fk_account, fk_bank, dedup_key, amount, cp_iban) VALUES (1, 99, 2, $bid, 'otherkey', -99.90, 'DE89370400440532013000')");
+$prep = $proc->prepareStatement($s02, 2);
+check($prep['lines'][0]['class'] === 'new' && $prep['lines'][0]['selectable'] && $prep['lines'][0]['class_reason'] === 'BankImportMCReasonDiffIbanNew', 'different IBAN wins over same name -> new, deselectable');
+$conf->global->BANKIMPORTMC_SIMILAR_DIFF_IBAN_NEW = '0';
+$prep = $proc->prepareStatement($s02, 2);
+check($prep['lines'][0]['class'] === 'uncertain', 'option off -> uncertain');
+$conf->global->BANKIMPORTMC_SIMILAR_DIFF_IBAN_NEW = '1';
+
+// Same IBAN -> probable
+$db->pdo->exec("UPDATE llx_bankimportmc_line SET cp_iban = 'DE75 5121 0800 1245 1261 99' WHERE fk_bank = $bid");
+$prep = $proc->prepareStatement($s02, 2);
+check($prep['lines'][0]['class'] === 'probable' && $prep['lines'][0]['similar_bank'] == $bid, 'same IBAN -> probable with link');
+
+// Date tolerance
+$db->pdo->exec("UPDATE llx_bank SET dateo = '2026-10-31' WHERE rowid = $bid");
+$prep = $proc->prepareStatement($s02, 2);
+check($prep['lines'][0]['class'] === 'new' && !$prep['lines'][0]['selectable'], 'other date, no tolerance -> new');
+$conf->global->BANKIMPORTMC_SIMILAR_DATE_TOL = '1';
+$prep = $proc->prepareStatement($s02, 2);
+check($prep['lines'][0]['class'] === 'uncertain' && $prep['lines'][0]['class_reason'] === 'BankImportMCReasonSameIbanOtherDate', 'tolerance 1 day -> uncertain, never probable');
+$conf->global->BANKIMPORTMC_SIMILAR_DATE_TOL = '0';
+
+// Mode off and migration from 1.0.1 checkbox
+$conf->global->BANKIMPORTMC_CHECK_SIMILAR = '0';
+check($proc->getSimilarMode() === 'off', '1.0.1 checkbox off -> mode off');
+$conf->global->BANKIMPORTMC_SIMILAR_MODE = 'strict';
+check($proc->getSimilarMode() === 'strict', 'new setting wins');
 
 echo "\nPlanned lines of earlier statements (overlapping files in one ZIP)\n";
 $prep1 = $proc->prepareStatement($sB, 1);

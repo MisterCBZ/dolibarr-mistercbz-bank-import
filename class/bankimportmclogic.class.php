@@ -35,6 +35,16 @@ class BankImportMCLogic
 	const ST_PENDING = 'pending';
 	const ST_CUTOFF = 'cutoff';
 	const ST_UNCERTAIN = 'uncertain';
+	const ST_PROBABLE = 'probable';
+
+	/** Results of the comparison with one similar bank entry */
+	const SIM_PROBABLE = 'probable';
+	const SIM_UNCERTAIN = 'uncertain';
+	const SIM_DIFF_IBAN = 'diff_iban';
+	const SIM_DIFF_NAME = 'diff_name';
+
+	/** Words ignored when comparing names (legal forms, filler words), already normalized */
+	const NAME_STOPWORDS = array('gmbh', 'mbh', 'ag', 'kg', 'kgaa', 'co', 'ug', 'ohg', 'gbr', 'ev', 'eg', 'se', 'inh', 'inhaber', 'und', 'haftungsbeschrankt', 'ltd', 'limited', 'inc', 'llc', 'sarl', 'sa', 'sca', 'bv', 'nv', 'the', 'der', 'die', 'das', 'fa', 'firma');
 
 	/** Default mapping of German GVC (Geschäftsvorfallcode) to Dolibarr payment type codes */
 	const DEFAULT_GVC_MAP = "082=LIQ\n083=LIQ\n105=PRE\n106=CB\n107=CB\n108=PRE\n109=PRE\n116=VIR\n117=VIR\n152=VIR\n153=VIR\n159=VIR\n166=VIR\n169=VIR\n177=VIR";
@@ -57,6 +67,171 @@ class BankImportMCLogic
 		$s = strtr($s, $map);
 		$s = strtolower($s);
 		return (string) preg_replace('/[^a-z0-9]+/', '', $s);
+	}
+
+	/**
+	 * Split a name into normalized words for the name comparison.
+	 * Umlauts and case are normalized like normalizeText(), word boundaries are kept,
+	 * legal forms / filler words and words shorter than 3 characters are removed.
+	 *
+	 * @param  string   $s Name or text
+	 * @return string[]    Unique words
+	 */
+	public static function nameTokens($s)
+	{
+		$s = (string) $s;
+		$map = array(
+			'ä' => 'a', 'Ä' => 'a', 'ö' => 'o', 'Ö' => 'o', 'ü' => 'u', 'Ü' => 'u', 'ß' => 's',
+			'é' => 'e', 'è' => 'e', 'ê' => 'e', 'É' => 'e', 'à' => 'a', 'á' => 'a', 'â' => 'a',
+			'ç' => 'c', 'ñ' => 'n', 'ó' => 'o', 'ò' => 'o', 'ô' => 'o', 'í' => 'i', 'ì' => 'i', 'ú' => 'u', 'ù' => 'u',
+		);
+		$s = strtolower(strtr($s, $map));
+		// "e.V." -> "ev", "S.a.r.l." -> "sarl": remove dots between single letters first
+		$s = preg_replace('/\b([a-z])\.(?=[a-z]\b)/', '$1', $s);
+		$s = str_replace('.', '', $s);
+		$words = preg_split('/[^a-z0-9]+/', $s, -1, PREG_SPLIT_NO_EMPTY);
+		$res = array();
+		foreach ($words as $w) {
+			if (strlen($w) < 3 && !in_array($w, self::NAME_STOPWORDS)) {
+				continue;
+			}
+			if (in_array($w, self::NAME_STOPWORDS)) {
+				continue;
+			}
+			$res[$w] = true;
+		}
+		return array_keys($res);
+	}
+
+	/**
+	 * Compare the counterparty name of a new line with an existing bank entry.
+	 *
+	 * @param  string $newName       Name of the new line
+	 * @param  string $existingName  "emetteur" of the existing entry
+	 * @param  string $existingLabel Label of the existing entry (used if existingName is empty)
+	 * @return string                'match' | 'similar' | 'diff' | 'unknown'
+	 */
+	public static function compareNames($newName, $existingName, $existingLabel)
+	{
+		$new = self::nameTokens($newName);
+		if (empty($new)) {
+			return 'unknown';
+		}
+		$old = self::nameTokens($existingName);
+		if (!empty($old)) {
+			$missingInOld = array_diff($new, $old);
+			$missingInNew = array_diff($old, $new);
+			if (empty($missingInOld) && empty($missingInNew)) {
+				return 'match';
+			}
+			if (empty($missingInOld) || empty($missingInNew)) {
+				return 'similar';
+			}
+			return 'diff';
+		}
+		$label = self::nameTokens($existingLabel);
+		if (empty($label)) {
+			return 'unknown';
+		}
+		// The label also contains the purpose: at most "similar"
+		return empty(array_diff($new, $label)) ? 'similar' : 'diff';
+	}
+
+	/**
+	 * Compare a new line with one similar existing bank entry (same account and amount, date within tolerance)
+	 *
+	 * @param  array $line Line (cp_iban, cp_name, booking_date)
+	 * @param  array $cand Candidate: array('cp_iban' => '', 'emetteur' => '', 'label' => '', 'dateo' => 'Y-m-d')
+	 * @return array       array('result' => SIM_*, 'reason' => lang key)
+	 */
+	public static function evaluateSimilar($line, $cand)
+	{
+		$sameDate = ($cand['dateo'] === $line['booking_date']);
+		$newIban = self::normalizeIban($line['cp_iban']);
+		$oldIban = self::normalizeIban($cand['cp_iban']);
+
+		if ($newIban !== '' && $oldIban !== '') {
+			if ($newIban === $oldIban) {
+				return $sameDate
+					? array('result' => self::SIM_PROBABLE, 'reason' => 'BankImportMCReasonSameIban')
+					: array('result' => self::SIM_UNCERTAIN, 'reason' => 'BankImportMCReasonSameIbanOtherDate');
+			}
+			return array('result' => self::SIM_DIFF_IBAN, 'reason' => 'BankImportMCReasonDiffIban');
+		}
+
+		$cmp = self::compareNames($line['cp_name'], $cand['emetteur'], $cand['label']);
+		if ($cmp === 'match') {
+			return $sameDate
+				? array('result' => self::SIM_PROBABLE, 'reason' => 'BankImportMCReasonSameName')
+				: array('result' => self::SIM_UNCERTAIN, 'reason' => 'BankImportMCReasonSameNameOtherDate');
+		}
+		if ($cmp === 'similar') {
+			return array('result' => self::SIM_UNCERTAIN, 'reason' => 'BankImportMCReasonSimilarName');
+		}
+		if ($cmp === 'diff') {
+			return array('result' => self::SIM_DIFF_NAME, 'reason' => 'BankImportMCReasonDiffName');
+		}
+		return array('result' => self::SIM_UNCERTAIN, 'reason' => 'BankImportMCReasonNoName');
+	}
+
+	/**
+	 * Decide the class of a new line from the comparisons with all similar existing entries.
+	 *
+	 * @param  array  $results     List of evaluateSimilar() results
+	 * @param  string $mode        'graded' or 'strict'
+	 * @param  bool   $diffIbanNew Treat entries with different IBAN as new
+	 * @param  bool   $diffNameNew Treat entries with clearly different name as new
+	 * @return array               array('class' => ST_NEW|ST_UNCERTAIN|ST_PROBABLE, 'reason' => key, 'selectable' => bool, 'similar_bank' => int)
+	 *                             selectable = new line that is imported by default but can be deselected,
+	 *                             similar_bank = id of the most relevant existing bank entry (if results contain 'fk_bank')
+	 */
+	public static function decideSimilar($results, $mode, $diffIbanNew, $diffNameNew)
+	{
+		if (empty($results)) {
+			return array('class' => self::ST_NEW, 'reason' => '', 'selectable' => false, 'similar_bank' => 0);
+		}
+		$best = null;
+		$rank = array(self::SIM_PROBABLE => 4, self::SIM_UNCERTAIN => 3, self::SIM_DIFF_NAME => 2, self::SIM_DIFF_IBAN => 1);
+		foreach ($results as $r) {
+			if ($best === null || $rank[$r['result']] > $rank[$best['result']]) {
+				$best = $r;
+			}
+		}
+		$sim = isset($best['fk_bank']) ? (int) $best['fk_bank'] : 0;
+		$res = self::decideFromBest($best, $mode, $diffIbanNew, $diffNameNew);
+		$res['similar_bank'] = ($res['class'] === self::ST_NEW && !$res['selectable']) ? 0 : $sim;
+		return $res;
+	}
+
+	/**
+	 * Helper of decideSimilar()
+	 *
+	 * @param  array  $best        Most relevant result
+	 * @param  string $mode        Mode
+	 * @param  bool   $diffIbanNew Option
+	 * @param  bool   $diffNameNew Option
+	 * @return array
+	 */
+	protected static function decideFromBest($best, $mode, $diffIbanNew, $diffNameNew)
+	{
+
+		if ($best['result'] === self::SIM_PROBABLE) {
+			return array('class' => self::ST_PROBABLE, 'reason' => $best['reason'], 'selectable' => false);
+		}
+		if ($mode === 'strict') {
+			return array('class' => self::ST_NEW, 'reason' => '', 'selectable' => false);
+		}
+		if ($best['result'] === self::SIM_UNCERTAIN) {
+			return array('class' => self::ST_UNCERTAIN, 'reason' => $best['reason'], 'selectable' => false);
+		}
+		if ($best['result'] === self::SIM_DIFF_NAME) {
+			return $diffNameNew
+				? array('class' => self::ST_NEW, 'reason' => 'BankImportMCReasonDiffNameNew', 'selectable' => true)
+				: array('class' => self::ST_UNCERTAIN, 'reason' => $best['reason'], 'selectable' => false);
+		}
+		return $diffIbanNew
+			? array('class' => self::ST_NEW, 'reason' => 'BankImportMCReasonDiffIbanNew', 'selectable' => true)
+			: array('class' => self::ST_UNCERTAIN, 'reason' => $best['reason'], 'selectable' => false);
 	}
 
 	/**
@@ -310,6 +485,8 @@ class BankImportMCLogic
 			'key' => '',
 			'class' => '',
 			'class_reason' => '',
+			'selectable' => false,
+			'similar_bank' => 0,
 		));
 	}
 

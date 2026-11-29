@@ -1,6 +1,6 @@
 # Benutzerhandbuch BankImport-MC
 
-Version 1.0.1 (Beta)
+Version 1.0.2 (Beta)
 
 > **Beta-Version:** Dieses Modul befindet sich noch im Beta-Status und muss noch intensiv getestet werden. Lege vor dem produktiven Einsatz eine Datensicherung an und prüfe die importierten Buchungen sorgfältig, z. B. durch einen Saldenvergleich mit der Bank.
 
@@ -30,7 +30,9 @@ Version 1.0.1 (Beta)
 
 BankImport-MC importiert Kontoumsätze aus **camt-Dateien** als Bankbuchungen in Dolibarr (Menü **Banken / Kasse**). Typischer Anwendungsfall sind regelmäßige Exporte aus einer Banking-Software wie **StarMoney Business**, deren Zeiträume sich mit früheren Exporten **überschneiden**. Bereits importierte Buchungen werden erkannt und übersprungen – nur fehlende Buchungen werden angelegt.
 
-Das Modul legt **nur Bankbuchungen** an. Es erstellt keine Zahlungen zu Rechnungen und gleicht nichts automatisch ab. Die Zuordnung zu Rechnungen und der Kontoabgleich erfolgen wie gewohnt in Dolibarr.
+Das Modul legt **nur Bankbuchungen** an. Es erstellt keine Zahlungen zu Rechnungen und gleicht nichts automatisch ab. Der Kontoabgleich erfolgt wie gewohnt in Dolibarr.
+
+> **Wichtig – ein Weg je Konto:** In Dolibarr erzeugt jede erfasste Zahlung zu einer Rechnung **selbst eine Bankbuchung**. Importiere Kontoumsätze mit BankImport-MC **oder** erfasse Zahlungen zu Rechnungen mit Bankbuchung – nicht beides für dieselben Umsätze, sonst entstehen **doppelte Bankbuchungen**. Die Ähnlichkeitsprüfung (Abschnitt 6) fängt das nur teilweise ab, weil das Zahlungsdatum in Dolibarr oft vom Buchungsdatum der Bank abweicht. Eine Zuordnung von Kontoumsätzen zu Rechnungen ist für eine spätere Version geplant.
 
 ## 2. Unterstützte Formate
 
@@ -86,12 +88,12 @@ Für jeden Kontoauszug in der Datei zeigt die Vorschau:
 Prüfe insbesondere:
 
 - Ist das **richtige Zielkonto** ausgewählt? Du kannst es jederzeit ändern. Nach einer Änderung **„Aktualisieren“** klicken, damit die Dublettenprüfung für das neue Konto neu berechnet wird.
-- Gibt es **unsichere** Buchungen? Diese werden nur importiert, wenn du sie anhakst (siehe Abschnitt 6).
+- Gibt es Buchungen mit **Auswahlfeld**? „Unsichere“ und „wahrscheinliche Dubletten“ werden nur importiert, wenn du sie anhakst; neue Buchungen mit Hinweis auf eine ähnliche Buchung sind angehakt und können abgewählt werden (siehe Abschnitt 6). Nach Änderungen an der Auswahl „Aktualisieren“ klicken, damit die Zähler stimmen.
 - Gibt es Warnungen, z. B. zu einem Quellwechsel oder einer Saldenabweichung?
 
 ### Schritt 3: Importieren
 
-**Jetzt importieren** klicken. Importiert werden alle Buchungen mit Status „neu“ und alle angehakten „unsicheren“ Buchungen. Tritt ein Fehler auf, wird der **gesamte Import zurückgenommen** – es entsteht kein halber Import.
+**Jetzt importieren** klicken. Importiert werden alle Buchungen mit Status „neu“ (außer abgewählten) und alle angehakten „unsicheren“ bzw. „wahrscheinlichen Dubletten“. Tritt ein Fehler auf, wird der **gesamte Import zurückgenommen** – es entsteht kein halber Import.
 
 Danach öffnet sich der Importverlauf mit den importierten Buchungen und Links auf die Bankbuchungen in Dolibarr.
 
@@ -121,17 +123,48 @@ Eine Datei kann mehrere Kontoauszüge (auch für verschiedene Konten) enthalten.
 | Status | Bedeutung | Wird importiert? |
 |---|---|---|
 | **neu** | Buchung ist noch nicht vorhanden | ja |
+| **neu** mit Hinweis | neu, es gibt aber eine ähnliche Buchung mit **anderer IBAN** (bzw. anderem Namen, falls eingestellt) | ja – kann **abgewählt** werden |
 | **bereits vorhanden** | Buchung wurde schon importiert | nein |
 | **vorgemerkt** | Status PDNG/INFO in der Datei (noch nicht gebucht) | nein, nie |
 | **vor Stichtag** | Buchungsdatum liegt vor dem Stichtag des Kontos | nein |
-| **unsicher** | Buchung ist laut Schlüssel neu, es gibt aber Hinweise auf eine mögliche Dublette | nur wenn angehakt |
+| **unsicher** | laut Schlüssel neu, es gibt aber Hinweise auf eine mögliche Dublette | nur wenn angehakt |
+| **wahrscheinlich Dublette** | laut Schlüssel neu, aber es gibt eine Buchung mit gleichem Datum, Betrag und gleicher IBAN bzw. gleichem Namen | nur wenn angehakt |
 
-Eine Buchung wird **unsicher**, wenn
+Fahre mit der Maus über das Info-Symbol neben dem Status, um den Grund zu sehen. Bei unsicheren Fällen und wahrscheinlichen Dubletten führt der Link **„vorhandene Buchung … ansehen“** direkt zur ähnlichen Buchung in Dolibarr. Prüfe sie, bevor du etwas anhakst. Alle Buchungen werden vollständig angezeigt, auch wahrscheinliche Dubletten.
 
-- bereits eine Buchung mit derselben **Bankreferenz** importiert wurde, der Inhalt aber abweicht, oder
-- in Dolibarr schon eine Buchung mit **gleichem Datum und Betrag** existiert, die nicht aus diesem Import stammt – z. B. manuell erfasst, mit einem anderen Modul importiert oder aus einer anderen Quelle (abschaltbar in den Einstellungen).
+### Bankreferenz
 
-Fahre mit der Maus über das Info-Symbol neben dem Status, um den Grund zu sehen. Prüfe unsichere Buchungen im Bankkonto, bevor du sie anhakst.
+Eine Buchung wird **unsicher**, wenn bereits eine Buchung mit derselben **Bankreferenz** importiert wurde, der Inhalt aber abweicht.
+
+### Ähnlichkeitsprüfung
+
+Die Ähnlichkeitsprüfung sucht in Dolibarr Buchungen mit **gleichem Konto, gleichem Betrag und gleichem Datum** (optional ± 1–2 Tage), die **nicht** aus den Zeilen der aktuellen Datei stammen – z. B. manuell erfasst, mit einem anderen Modul importiert, aus einer anderen Quelle oder über eine Zahlung zu einer Rechnung entstanden.
+
+Gefundene Buchungen werden so bewertet (Standard-Einstellung „abgestuft“):
+
+| Vergleich mit der vorhandenen Buchung | Ergebnis |
+|---|---|
+| **IBAN** der Gegenpartei auf beiden Seiten vorhanden und **gleich** | wahrscheinlich Dublette |
+| IBAN auf beiden Seiten vorhanden und **verschieden** | neu mit Hinweis (abwählbar) – bzw. unsicher, wenn die Option ausgeschaltet ist |
+| IBAN fehlt auf einer Seite, **Name gleich** | wahrscheinlich Dublette |
+| IBAN fehlt, **Name ähnlich** | unsicher |
+| IBAN fehlt, **kein Name** bei der vorhandenen Buchung | unsicher |
+| IBAN fehlt, **Name eindeutig verschieden** | unsicher – bzw. neu mit Hinweis, wenn die Option eingeschaltet ist |
+| Treffer nur mit abweichendem Datum (Datumstoleranz) | höchstens unsicher |
+
+Die **IBAN hat Vorrang**: Wo sie auf beiden Seiten vorliegt, entscheidet sie allein. Eine IBAN der Gegenpartei kennt Dolibarr allerdings nur bei Buchungen, die mit diesem Modul importiert wurden; bei manuell erfassten Buchungen wird deshalb der Name verwendet.
+
+**Namen werden wortweise verglichen.** Groß-/Kleinschreibung und Umlaute spielen keine Rolle, Rechtsformen und Füllwörter (GmbH, AG, KG, Co, e.V., und, …) sowie Wörter mit weniger als 3 Zeichen werden ignoriert. Beispiele mit erfundenen Namen:
+
+| Neue Buchung | Vorhandene Buchung | Name |
+|---|---|---|
+| Mustermann Bau GmbH | MUSTERMANN BAU | gleich |
+| Mustermann | Mustermann Bau | ähnlich |
+| Mustermann Bau | Mustermann Metall | verschieden |
+
+Ist bei der vorhandenen Buchung kein Auftraggeber/Empfänger eingetragen, wird ihre Bezeichnung verwendet: Kommen dort alle Wörter des neuen Namens vor, gilt der Name als „ähnlich“, sonst als „verschieden“.
+
+Mit der Einstellung **„streng“** werden nur gleiche IBAN bzw. gleiche Namen als wahrscheinliche Dublette markiert; alles andere gilt als neu. Das passt nur, wenn ausschließlich mit einer Quelle gearbeitet wird.
 
 ## 7. Überlappende Exporte und Dublettenerkennung
 
@@ -166,7 +199,7 @@ Empfehlungen:
 - Wechsel möglichst an ganzen Tagen, am besten zum Monats- oder Auszugsende.
 - Für dieselbe Quelle immer dieselbe Bezeichnung im Feld „Quelle“ verwenden.
 - Das Modul warnt in der Vorschau, wenn sich die Quelle eines Kontos ändert und im Zeitraum der Datei bereits Buchungen vorhanden sind.
-- Zusätzlich markiert die Ähnlichkeitsprüfung Buchungen mit gleichem Datum und Betrag als „unsicher“ (Abschnitt 6). Sie ersetzt den Stichtag aber nicht.
+- Zusätzlich markiert die Ähnlichkeitsprüfung Buchungen mit gleichem Datum und Betrag als „unsicher“ oder „wahrscheinlich Dublette“ (Abschnitt 6). Sie ersetzt den Stichtag aber nicht. Bei einem Quellwechsel kann die **Datumstoleranz** (Abschnitt 13) helfen, wenn die Quellen das Buchungsdatum um einen Tag unterschiedlich angeben.
 
 ## 10. Salden prüfen
 
@@ -217,7 +250,10 @@ Reiter **Einstellungen**:
 | Standard-Zahlungsart Gutschriften / Belastungen | wenn kein GVC/ISO-Code passt | VIR / VIR |
 | Zuordnung GVC → Zahlungsart | eine Zeile je Code, z. B. `166=VIR` | Vorbelegung |
 | Verwendungszweck im Dublettenschlüssel | 0 = ganzer Text, Zahl = so viele Zeichen, -1 = nicht verwenden | 0 |
-| Ähnliche Buchungen als „unsicher“ markieren | Abschnitt 6 | an |
+| Ähnlichkeitsprüfung | aus / abgestuft / streng (Abschnitt 6) | abgestuft |
+| Ähnliche Buchungen mit verschiedener IBAN als neu behandeln | neu mit Hinweis statt unsicher | an |
+| Ähnliche Buchungen mit eindeutig anderem Namen als neu behandeln | neu mit Hinweis statt unsicher (nur ohne IBAN) | aus |
+| Datumstoleranz der Ähnlichkeitsprüfung | keine / ± 1 Tag / ± 2 Tage; Treffer mit anderem Datum höchstens „unsicher“ | keine |
 | Auszugsnummer aus der Datei übernehmen | ElctrncSeqNb/LglSeqNb als Kontoauszugsnummer | aus |
 | Maximale Dateigröße | Upload-Grenze in MB | 20 |
 
@@ -247,7 +283,7 @@ Reiter **Hilfe** und **Über** – dieses Handbuch, Version und Lizenz.
 ## 16. Häufige Fragen und Fehlermeldungen
 
 **Es wurden Buchungen doppelt importiert.**
-Meist wurde die Quelle gewechselt oder eine Einstellung zur Dublettenerkennung geändert. Doppelte Bankbuchungen in Dolibarr löschen, Stichtag setzen (Abschnitt 9) und Salden prüfen.
+Meist wurde die Quelle gewechselt, eine Einstellung zur Dublettenerkennung geändert oder es wurden zusätzlich Zahlungen zu Rechnungen mit Bankbuchung erfasst (Abschnitt 1). Doppelte Bankbuchungen in Dolibarr löschen, Stichtag setzen (Abschnitt 9) und Salden prüfen.
 
 **Eine Buchung fehlt.**
 Prüfe, ob sie in der Datei als „vorgemerkt“ oder „vor Stichtag“ markiert war, und ob sie in einem späteren Export als gebucht enthalten ist.
@@ -274,8 +310,8 @@ Nur ein Hinweis. Ein erneuter Import ist gefahrlos, vorhandene Buchungen werden 
 
 - Beta-Version, noch nicht mit Dateien vieler Banken und Programme getestet.
 - Kein MT940, MT942, OFX oder CSV (ggf. in späteren Versionen).
-- Keine automatische Zuordnung zu Rechnungen oder Zahlungen.
+- Keine automatische Zuordnung zu Rechnungen oder Zahlungen (geplant für eine spätere Version) – siehe Hinweis „ein Weg je Konto“ in Abschnitt 1.
 - Kein „Import rückgängig“-Knopf: Fehlerhafte Buchungen werden in Dolibarr gelöscht; beim nächsten Import gelten sie wieder als neu.
-- Die Ähnlichkeitsprüfung vergleicht nur Datum und Betrag.
+- Die Ähnlichkeitsprüfung erkennt Buchungen aus Zahlungen zu Rechnungen nur, wenn das Datum (im Rahmen der Toleranz) übereinstimmt.
 
 Fehler und Verbesserungsvorschläge bitte als Issue melden: https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import/issues

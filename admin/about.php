@@ -56,7 +56,7 @@ bankimportmcPrintBetaNotice();
 
 print '<table class="border centpercent tableforfield">';
 print '<tr><td class="titlefield">'.$langs->trans('Module').'</td><td>BankImport-MC</td></tr>';
-print '<tr><td>'.$langs->trans('Version').'</td><td>1.0.1 (Beta)</td></tr>';
+print '<tr><td>'.$langs->trans('Version').'</td><td>1.0.2 (Beta)</td></tr>';
 print '<tr><td>'.$langs->trans('BankImportMCModuleId').'</td><td>230813</td></tr>';
 print '<tr><td>'.$langs->trans('License').'</td><td>GNU General Public License v3.0 (GPL-3.0-or-later)</td></tr>';
 print '<tr><td>'.$langs->trans('Author').'</td><td>Christoph Sareng (MisterCBZ)</td></tr>';

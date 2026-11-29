@@ -1,6 +1,6 @@
 # BankImport-MC – camt-Bankimport für Dolibarr
 
-> ⚠️ **Beta-Version 1.0.1:** Dieses Modul befindet sich noch im Beta-Status und muss noch intensiv getestet werden. Vor dem produktiven Einsatz bitte eine Datensicherung anlegen und die importierten Buchungen sorgfältig prüfen. Rückmeldungen und Fehlerberichte bitte als [Issue](https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import/issues).
+> ⚠️ **Beta-Version 1.0.2:** Dieses Modul befindet sich noch im Beta-Status und muss noch intensiv getestet werden. Vor dem produktiven Einsatz bitte eine Datensicherung anlegen und die importierten Buchungen sorgfältig prüfen. Rückmeldungen und Fehlerberichte bitte als [Issue](https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import/issues).
 
 Dolibarr-Modul zum Import von Kontoumsätzen aus **camt-Dateien** (ISO 20022) je Bankkonto. Bereits importierte Buchungen werden erkannt und übersprungen – auch bei **überlappenden Exportzeiträumen**, z. B. aus StarMoney Business.
 
@@ -8,7 +8,7 @@ Dolibarr-Modul zum Import von Kontoumsätzen aus **camt-Dateien** (ISO 20022) je
 |---|---|
 | Modulname | BankImport-MC (technisch `bankimportmc`) |
 | Modul-ID | 230813 |
-| Version | 1.0.1 (Beta) |
+| Version | 1.0.2 (Beta) |
 | Kategorie | Finanzmodule |
 | Menü | Banken / Kasse → Import (camt) |
 | Dolibarr | ab 18.0 |
@@ -23,7 +23,8 @@ Dolibarr-Modul zum Import von Kontoumsätzen aus **camt-Dateien** (ISO 20022) je
 - Vorgemerkte Umsätze werden übersprungen
 - Stichtag je Konto und Warnung bei Wechsel der Importquelle
 - Saldenprüfung (Datei und Dolibarr)
-- Vorschau vor dem Import, „unsichere“ Buchungen nur nach Bestätigung
+- Vorschau vor dem Import, „unsichere“ Buchungen und „wahrscheinliche Dubletten“ nur nach Bestätigung
+- Ähnlichkeitsprüfung mit IBAN-Vorrang und wortweisem Namensvergleich
 - Zuordnung der Zahlungsart über Geschäftsvorfallcodes (GVC)
 - Importverlauf, Hilfe im Modul (Menü, Importassistent, Einstellungen)
 
@@ -32,7 +33,7 @@ Dolibarr-Modul zum Import von Kontoumsätzen aus **camt-Dateien** (ISO 20022) je
 - [Installationsanleitung](docs/INSTALLATION.md)
 - [Benutzerhandbuch](docs/HANDBUCH.md)
 - [Konzept Version 1.0.1](docs/KONZEPT-1.0.1.md)
-- [Konzept Version 1.0.2 (in Planung)](docs/KONZEPT-1.0.2.md)
+- [Konzept Version 1.0.2](docs/KONZEPT-1.0.2.md)
 - [Konzept Version 1.1.0 (Idee: Zuordnung zu Vorgängen)](docs/KONZEPT-1.1.0.md)
 - [Änderungen](ChangeLog.md)
 

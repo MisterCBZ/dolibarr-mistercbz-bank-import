@@ -122,6 +122,31 @@ function bankimportmcRemoveTmp($tempdir, $tmpid)
 }
 
 /**
+ * Is a line selected for import?
+ * - new lines: always, unless they are "selectable" (new because of a different IBAN/name) and were deselected
+ * - uncertain / probable lines: only if ticked
+ *
+ * @param  array  $line     Line
+ * @param  string $uid      Unique id d_s_idx
+ * @param  array  $selected Ticked ids
+ * @param  bool   $posted   Was the preview form submitted (otherwise defaults apply)
+ * @return bool
+ */
+function bankimportmcIsSelected($line, $uid, $selected, $posted)
+{
+	if ($line['class'] === BankImportMCLogic::ST_NEW) {
+		if (!empty($line['selectable'])) {
+			return $posted ? in_array($uid, $selected, true) : true;
+		}
+		return true;
+	}
+	if (in_array($line['class'], array(BankImportMCLogic::ST_UNCERTAIN, BankImportMCLogic::ST_PROBABLE))) {
+		return in_array($uid, $selected, true);
+	}
+	return false;
+}
+
+/**
  * Prepare all statements of the uploaded file
  *
  * @param  BankImportMCProcessor $processor Processor
@@ -137,6 +162,7 @@ function bankimportmcPrepareBlocks($processor, $docs, $source)
 	if (!is_array($selected)) {
 		$selected = array();
 	}
+	$posted = (GETPOST('selposted', 'int') == 1);
 	// Lines that earlier statements of the same upload will import (e.g. overlapping files in one ZIP)
 	$planned = array();
 	foreach ($docs as $d => $doc) {
@@ -195,7 +221,7 @@ function bankimportmcPrepareBlocks($processor, $docs, $source)
 			}
 			if ($fk > 0 && empty($block['errors'])) {
 				foreach ($prep['lines'] as $l) {
-					if ($l['class'] === BankImportMCLogic::ST_NEW || ($l['class'] === BankImportMCLogic::ST_UNCERTAIN && in_array($d.'_'.$s.'_'.$l['idx'], $selected, true))) {
+					if (bankimportmcIsSelected($l, $d.'_'.$s.'_'.$l['idx'], $selected, $posted)) {
 						$planned[$l['key']] = (isset($planned[$l['key']]) ? $planned[$l['key']] : 0) + 1;
 					}
 				}
@@ -293,7 +319,8 @@ if ($action === 'import' && !empty($docs)) {
 	$db->begin();
 	$fileid = $processor->createFileRecord($meta['name'], $filehash, implode(',', array_keys($formats)), $sourceLabel, $user);
 	$error = ($fileid > 0) ? 0 : 1;
-	$total = array('total' => 0, 'new' => 0, 'duplicate' => 0, 'pending' => 0, 'cutoff' => 0, 'uncertain' => 0, 'uncertain_imported' => 0, 'error' => 0, 'imported' => 0);
+	$posted = (GETPOST('selposted', 'int') == 1);
+	$total = array('total' => 0, 'new' => 0, 'duplicate' => 0, 'pending' => 0, 'cutoff' => 0, 'uncertain' => 0, 'probable' => 0, 'uncertain_imported' => 0, 'error' => 0, 'imported' => 0);
 	$notes = array();
 
 	foreach ($blocks as $b) {
@@ -324,15 +351,16 @@ if ($action === 'import' && !empty($docs)) {
 		}
 
 		foreach ($b['prep']['lines'] as $line) {
-			$doImport = false;
-			if ($line['class'] === BankImportMCLogic::ST_NEW) {
-				$doImport = true;
-			} elseif ($line['class'] === BankImportMCLogic::ST_UNCERTAIN && in_array($b['d'].'_'.$b['s'].'_'.$line['idx'], $selectedUncertain, true)) {
-				$doImport = true;
-				$total['uncertain_imported']++;
-			}
-			if (!$doImport) {
+			$uid = $b['d'].'_'.$b['s'].'_'.$line['idx'];
+			if (!bankimportmcIsSelected($line, $uid, $selectedUncertain, $posted)) {
+				if ($line['class'] === BankImportMCLogic::ST_NEW) {
+					// deselected by the user
+					$total['new']--;
+				}
 				continue;
+			}
+			if ($line['class'] !== BankImportMCLogic::ST_NEW) {
+				$total['uncertain_imported']++;
 			}
 			$resimp = $processor->importLine($account, $line, $fileid, $numReleve, $user);
 			if ($resimp <= 0) {
@@ -382,6 +410,7 @@ if ($action === 'preview' && !empty($docs)) {
 	if (!is_array($selectedUncertain)) {
 		$selectedUncertain = array();
 	}
+	$posted = (GETPOST('selposted', 'int') == 1);
 
 	$prev = $processor->findFileByHash($filehash);
 	if ($prev) {
@@ -392,6 +421,7 @@ if ($action === 'preview' && !empty($docs)) {
 	print '<input type="hidden" name="token" value="'.newToken().'">';
 	print '<input type="hidden" name="tmp" value="'.dol_escape_htmltag($tmpid).'">';
 	print '<input type="hidden" name="action" value="preview">';
+	print '<input type="hidden" name="selposted" value="1">';
 
 	print '<div class="fichecenter"><table class="border centpercent tableforfield">';
 	print '<tr><td class="titlefield">'.$langs->trans('BankImportMCFile').'</td><td>'.dol_escape_htmltag($meta['name']).'</td></tr>';
@@ -399,7 +429,7 @@ if ($action === 'preview' && !empty($docs)) {
 	print '<span class="opacitymedium">'.$langs->trans('BankImportMCSourceLabelHelp').'</span></td></tr>';
 	print '</table></div><br>';
 
-	$grand = array('new' => 0, 'uncertain' => 0);
+	$grand = array('new' => 0, 'check' => 0);
 	$anyImportable = false;
 
 	foreach ($blocks as $b) {
@@ -482,7 +512,7 @@ if ($action === 'preview' && !empty($docs)) {
 				}
 			}
 		}
-		print '<br>'.dol_escape_htmltag(sprintf($langs->transnoentitiesnoconv('BankImportMCCounts'), $c['total'], $c['new'], $c['duplicate'], $c['pending'], $c['cutoff'], $c['uncertain']));
+		print '<br>'.dol_escape_htmltag(sprintf($langs->transnoentitiesnoconv('BankImportMCCounts'), $c['total'], $c['new'], $c['duplicate'], $c['pending'], $c['cutoff'], $c['uncertain'], $c['probable']));
 		print '</td></tr>';
 
 		// Lines
@@ -502,21 +532,29 @@ if ($action === 'preview' && !empty($docs)) {
 			$uid = $d.'_'.$s.'_'.$line['idx'];
 			print '<tr class="oddeven">';
 			print '<td class="center">';
-			if ($line['class'] === BankImportMCLogic::ST_NEW) {
+			$isSel = bankimportmcIsSelected($line, $uid, $selectedUncertain, $posted);
+			if ($line['class'] === BankImportMCLogic::ST_NEW && empty($line['selectable'])) {
 				print $blockImportable ? img_picto($langs->trans('BankImportMCWillBeImported'), 'tick') : '';
 				if ($blockImportable) {
 					$grand['new']++;
 					$anyImportable = true;
 				}
-			} elseif ($line['class'] === BankImportMCLogic::ST_UNCERTAIN && $blockImportable) {
-				print '<input type="checkbox" name="imp[]" value="'.dol_escape_htmltag($uid).'"'.(in_array($uid, $selectedUncertain, true) ? ' checked' : '').'>';
-				$grand['uncertain']++;
+			} elseif ($blockImportable && in_array($line['class'], array(BankImportMCLogic::ST_NEW, BankImportMCLogic::ST_UNCERTAIN, BankImportMCLogic::ST_PROBABLE))) {
+				$tip = ($line['class'] === BankImportMCLogic::ST_NEW) ? $langs->trans('BankImportMCCanDeselect') : $langs->trans('BankImportMCTickToImport');
+				print '<input type="checkbox" name="imp[]" value="'.dol_escape_htmltag($uid).'" title="'.dol_escape_htmltag($tip).'"'.($isSel ? ' checked' : '').'>';
+				if ($isSel) {
+					$grand['new']++;
+				}
+				$grand['check']++;
 				$anyImportable = true;
 			}
 			print '</td>';
 			print '<td class="nowraponall">'.bankimportmcClassBadge($b['fk_account'] > 0 || $line['class'] === 'pending' ? $line['class'] : '');
 			if ($line['class_reason'] !== '') {
 				print ' '.$form->textwithpicto('', $langs->trans($line['class_reason']));
+			}
+			if (!empty($line['similar_bank'])) {
+				print '<br><a class="small" href="'.DOL_URL_ROOT.'/compta/bank/line.php?rowid='.((int) $line['similar_bank']).'" target="_blank" rel="noopener">'.img_picto('', 'bank', 'class="pictofixedwidth"').$langs->trans('BankImportMCSimilarEntry', (int) $line['similar_bank']).'</a>';
 			}
 			if ($line['status'] !== 'BOOK' && $line['status'] !== '') {
 				print ' <span class="opacitymedium">('.dol_escape_htmltag($line['status']).')</span>';
@@ -547,7 +585,7 @@ if ($action === 'preview' && !empty($docs)) {
 
 	print '<div class="center">';
 	if ($anyImportable) {
-		print '<p>'.$langs->trans('BankImportMCConfirmText', $grand['new'], $grand['uncertain']).'</p>';
+		print '<p>'.$langs->trans('BankImportMCConfirmText', $grand['new'], $grand['check']).'</p>';
 		print '<input type="submit" class="button button-save" name="doimport" value="'.$langs->trans('BankImportMCDoImport').'">';
 	} else {
 		print '<p class="opacitymedium">'.$langs->trans('BankImportMCNothingToImport').'</p>';
@@ -561,6 +599,7 @@ if ($action === 'preview' && !empty($docs)) {
 		$sourceLabel = $processor->getLastSourceLabel();
 	}
 	print '<p>'.$langs->trans('BankImportMCUploadIntro').'</p>';
+	print '<div class="warning">'.$langs->trans('BankImportMCDoubleBookingNotice').'</div>';
 	print '<form method="POST" action="'.$_SERVER['PHP_SELF'].'" enctype="multipart/form-data">';
 	print '<input type="hidden" name="token" value="'.newToken().'">';
 	print '<input type="hidden" name="action" value="upload">';

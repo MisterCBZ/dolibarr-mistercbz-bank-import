@@ -38,7 +38,7 @@ git pull
 
 ### Variante B: als ZIP über die Dolibarr-Oberfläche
 
-1. ZIP-Paket erzeugen (im Repository): `./build/makezip.sh` – es entsteht `module_bankimportmc-1.0.1.zip` mit dem Ordner `bankimportmc/`.
+1. ZIP-Paket erzeugen (im Repository): `./build/makezip.sh` – es entsteht `module_bankimportmc-1.0.2.zip` mit dem Ordner `bankimportmc/`.
    Das von GitHub angebotene „Download ZIP“ ist **nicht** direkt geeignet, weil der Ordner darin `dolibarr-mistercbz-bank-import-main` heißt.
 2. In Dolibarr: **Start → Einstellungen → Module/Anwendungen → Reiter „Externes Modul bereitstellen/installieren“**, ZIP-Datei hochladen.
 
@@ -79,6 +79,12 @@ Damit das Konto beim Import automatisch erkannt wird, muss bei jedem Bankkonto i
 
 1. Dateien ersetzen (`git pull` oder neues ZIP).
 2. Modul **deaktivieren und wieder aktivieren**, damit eventuelle Datenbankänderungen ausgeführt werden. Daten und Einstellungen bleiben erhalten.
+
+Hinweise zum Update von 1.0.1 auf 1.0.2:
+
+- Beim erneuten Aktivieren wird die Spalte `nb_probable` in `llx_bankimportmc_file` ergänzt.
+- Die bisherige Einstellung „Ähnliche Buchungen als unsicher markieren“ wird in die neue Einstellung „Ähnlichkeitsprüfung“ übernommen (an → abgestuft, aus → aus). Bitte die neuen Einstellungen danach kurz prüfen.
+- Die Dublettenerkennung ist unverändert; bereits importierte Buchungen werden weiter erkannt.
 
 ## 8. Deinstallieren
 

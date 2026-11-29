@@ -1,5 +1,18 @@
 # Änderungen BankImport-MC
 
+## 1.0.2 (Beta) – 29.11.2026
+
+**Beta-Status – muss noch intensiv getestet werden.** Konzept: `docs/KONZEPT-1.0.2.md`.
+
+- Ähnlichkeitsprüfung überarbeitet: IBAN der Gegenpartei hat Vorrang, sonst wortweiser Namensvergleich (Rechtsformen und Füllwörter werden ignoriert)
+- Neuer Status „wahrscheinlich Dublette“ (wird nur nach Anhaken importiert, nicht eingeklappt)
+- Ähnliche Buchungen mit verschiedener IBAN gelten standardmäßig als neu, können aber abgewählt werden
+- Link auf die ähnliche vorhandene Buchung in der Vorschau
+- Neue Einstellungen: Ähnlichkeitsprüfung (aus / abgestuft / streng), verschiedene IBAN bzw. anderer Name als neu behandeln, Datumstoleranz (0–2 Tage)
+- Hinweis auf doppelte Bankbuchungen durch zusätzlich erfasste Zahlungen (Importassistent und Handbuch)
+- Importverlauf mit Zähler „wahrscheinlich Dublette“
+- Update: neue Spalte `nb_probable`, Übernahme der bisherigen Einstellung zur Ähnlichkeitsprüfung
+
 ## 1.0.1 (Beta) – 29.11.2026
 
 Erste Version. **Beta-Status – muss noch intensiv getestet werden.**

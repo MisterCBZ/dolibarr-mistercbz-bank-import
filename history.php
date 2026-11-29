@@ -65,7 +65,7 @@ $getAccountLink = function ($fk) use ($db, &$accountCache) {
 };
 
 if ($id > 0) {
-	$sql = "SELECT f.rowid, f.filename, f.format, f.source_label, f.date_import, f.fk_user, f.nb_total, f.nb_new, f.nb_duplicate, f.nb_pending, f.nb_cutoff, f.nb_uncertain, f.nb_uncertain_imported, f.note";
+	$sql = "SELECT f.rowid, f.filename, f.format, f.source_label, f.date_import, f.fk_user, f.nb_total, f.nb_new, f.nb_duplicate, f.nb_pending, f.nb_cutoff, f.nb_uncertain, f.nb_probable, f.nb_uncertain_imported, f.note";
 	$sql .= " FROM ".MAIN_DB_PREFIX."bankimportmc_file as f WHERE f.rowid = ".((int) $id)." AND f.entity = ".((int) $conf->entity);
 	$resql = $db->query($sql);
 	$file = $resql ? $db->fetch_object($resql) : null;
@@ -77,7 +77,7 @@ if ($id > 0) {
 		print '<tr><td>'.$langs->trans('BankImportMCFormat').'</td><td>'.dol_escape_htmltag($file->format).'</td></tr>';
 		print '<tr><td>'.$langs->trans('BankImportMCSourceLabel').'</td><td>'.dol_escape_htmltag($file->source_label).'</td></tr>';
 		print '<tr><td>'.$langs->trans('Date').'</td><td>'.dol_print_date($db->jdate($file->date_import), 'dayhour').'</td></tr>';
-		print '<tr><td>'.$langs->trans('BankImportMCResult').'</td><td>'.dol_escape_htmltag(sprintf($langs->transnoentitiesnoconv('BankImportMCCountsImported'), (int) $file->nb_total, (int) $file->nb_new + (int) $file->nb_uncertain_imported, (int) $file->nb_duplicate, (int) $file->nb_pending, (int) $file->nb_cutoff, (int) $file->nb_uncertain)).'</td></tr>';
+		print '<tr><td>'.$langs->trans('BankImportMCResult').'</td><td>'.dol_escape_htmltag(sprintf($langs->transnoentitiesnoconv('BankImportMCCountsImported'), (int) $file->nb_total, (int) $file->nb_new + (int) $file->nb_uncertain_imported, (int) $file->nb_duplicate, (int) $file->nb_pending, (int) $file->nb_cutoff, (int) $file->nb_uncertain, (int) $file->nb_probable)).'</td></tr>';
 		if ($file->note) {
 			print '<tr><td>'.$langs->trans('Note').'</td><td>'.dol_nl2br(dol_escape_htmltag($file->note)).'</td></tr>';
 		}
@@ -117,7 +117,7 @@ if ($id > 0) {
 	}
 	print '<br><a class="button" href="'.$_SERVER['PHP_SELF'].'">'.$langs->trans('BankImportMCBackToHistory').'</a>';
 } else {
-	$sql = "SELECT f.rowid, f.filename, f.format, f.source_label, f.date_import, f.fk_user, f.nb_total, f.nb_new, f.nb_duplicate, f.nb_pending, f.nb_cutoff, f.nb_uncertain, f.nb_uncertain_imported,";
+	$sql = "SELECT f.rowid, f.filename, f.format, f.source_label, f.date_import, f.fk_user, f.nb_total, f.nb_new, f.nb_duplicate, f.nb_pending, f.nb_cutoff, f.nb_uncertain, f.nb_probable, f.nb_uncertain_imported,";
 	$sql .= " u.login";
 	$sql .= " FROM ".MAIN_DB_PREFIX."bankimportmc_file as f LEFT JOIN ".MAIN_DB_PREFIX."user as u ON u.rowid = f.fk_user";
 	$sql .= " WHERE f.entity = ".((int) $conf->entity);
@@ -131,7 +131,7 @@ if ($id > 0) {
 	print '<div class="div-table-responsive"><table class="noborder centpercent">';
 	print '<tr class="liste_titre"><td>'.$langs->trans('Date').'</td><td>'.$langs->trans('BankImportMCFile').'</td><td>'.$langs->trans('BankImportMCFormat').'</td><td>'.$langs->trans('BankImportMCSourceLabel').'</td><td>'.$langs->trans('User').'</td>';
 	print '<td class="right">'.$langs->trans('BankImportMCColTotal').'</td><td class="right">'.$langs->trans('BankImportMCColImported').'</td><td class="right">'.$langs->trans('BankImportMCColDuplicate').'</td>';
-	print '<td class="right">'.$langs->trans('BankImportMCColPending').'</td><td class="right">'.$langs->trans('BankImportMCColCutoff').'</td><td class="right">'.$langs->trans('BankImportMCColUncertain').'</td></tr>';
+	print '<td class="right">'.$langs->trans('BankImportMCColPending').'</td><td class="right">'.$langs->trans('BankImportMCColCutoff').'</td><td class="right">'.$langs->trans('BankImportMCColUncertain').'</td><td class="right">'.$langs->trans('BankImportMCColProbable').'</td></tr>';
 	$n = 0;
 	if ($resql) {
 		while ($obj = $db->fetch_object($resql)) {
@@ -148,11 +148,12 @@ if ($id > 0) {
 			print '<td class="right">'.((int) $obj->nb_pending).'</td>';
 			print '<td class="right">'.((int) $obj->nb_cutoff).'</td>';
 			print '<td class="right">'.((int) $obj->nb_uncertain).'</td>';
+			print '<td class="right">'.((int) $obj->nb_probable).'</td>';
 			print '</tr>';
 		}
 	}
 	if (!$n) {
-		print '<tr><td colspan="11" class="opacitymedium">'.$langs->trans('BankImportMCNoImportYet').'</td></tr>';
+		print '<tr><td colspan="12" class="opacitymedium">'.$langs->trans('BankImportMCNoImportYet').'</td></tr>';
 	}
 	print '</table></div>';
 }
