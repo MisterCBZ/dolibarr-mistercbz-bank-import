@@ -171,7 +171,30 @@ In der Vorschau: Liste der Rechnungen mit Haken und Betragsfeld, laufende Summe 
 
 **Entschieden (29.11.2026):** Der Abgleich erfolgt **manuell** in Dolibarr. Option „Nach dem Import als abgeglichen markieren“ in den Einstellungen, **Standard: aus**. Begründung: Exporte aus Banking-Software sind keine offiziellen Kontoauszüge, ihre Auszugsnummern sind oft nicht aussagekräftig. Sinnvoll ist die Option bei camt.053 direkt von der Bank mit echter Auszugsnummer.
 
-## 3. Auswirkungen
+## 3. Einstellungen und Hinweistexte
+
+Neue Einstellungen in 1.1.0 (Einstellungsseite des Moduls, eigener Abschnitt „Zuordnung zu Vorgängen“). Der Hinweistext steht jeweils direkt beim Feld.
+
+| Einstellung | Standard | Bereich | Hinweistext beim Feld |
+|---|---|---|---|
+| Muster für Rechnungsnummern | Nummernformat der Kundenrechnungen aus Dolibarr | regulärer Ausdruck | Wird im Verwendungszweck gesucht, um Rechnungen zu erkennen. Verkürzte Schreibweisen wie „0815/0816“ werden mit erkannt. |
+| Max. Rechnungen je Kombination | 5 | 1–10 | Werte **über 5** können sich **deutlich auf die Geschwindigkeit** der Vorschau auswirken, besonders bei Geschäftspartnern mit vielen offenen Rechnungen. Höhere Werte finden zwar mehr Kombinationen, liefern aber öfter mehrdeutige Vorschläge. Empfohlen: 5. |
+| Max. berücksichtigte offene Rechnungen | 15 | 1–30 | Es werden die ältesten offenen Rechnungen des Geschäftspartners berücksichtigt. Werte **über 15** können die Vorschau **verlangsamen**, vor allem zusammen mit mehr als 5 Rechnungen je Kombination. Empfohlen: 15. |
+| Eindeutige Vorschläge vorauswählen | aus | ein/aus | Wählt einen Vorschlag nur vor, wenn alle Rechnungsnummern im Verwendungszweck gefunden wurden, die Summe genau stimmt und es nur einen Kandidaten gibt. Bestätigt wird trotzdem immer über den Knopf. Funktion in Erprobung (Beta). |
+| Schwellenwert für Kleinbeträge bei Überzahlung | 1,00 € | ab 0,00 € | Überzahlungen bis zu diesem Betrag werden mit „Überzahlung belassen“ vorbelegt. Die steuerliche Behandlung kleiner Beträge bitte mit dem Steuerberater klären. |
+| Vorbelegung bei größeren Überzahlungen | Guthaben | Guthaben / Gutschrift / belassen / später | Kann bei jeder Zuordnung geändert werden. |
+| Buchhaltungskonten für sonstige Zahlungen | leer | Konten aus dem Kontenplan | Vorschlag für Gebühren, Zinsen und Umbuchungen; kann je Buchung geändert werden. |
+| Nach dem Import als abgeglichen markieren | aus | ein/aus | Nur einschalten, wenn die Dateien direkt von der Bank kommen und echte Auszugsnummern enthalten. Exporte aus Banking-Software sind keine offiziellen Kontoauszüge. |
+
+Warnungen beim Speichern:
+
+- „Max. Rechnungen je Kombination“ **über 5** → einmalige Warnung: „Werte über 5 können die Vorschau deutlich verlangsamen. Wirklich speichern?“
+- „Max. berücksichtigte offene Rechnungen“ **über 15** → einmalige Warnung: „Werte über 15 können die Vorschau verlangsamen. Wirklich speichern?“
+- **Beide** Werte erhöht → eine gemeinsame Warnung mit dem Zusatz: „Zusammen können diese Werte die Vorschau stark verlangsamen; bei sehr vielen Kombinationen bricht die Suche nach etwa 1 Sekunde je Kontoumsatz ab.“
+
+Nicht einstellbar (fest): Zeitlimit der Kombinationssuche (ca. 1 Sekunde je Kontoumsatz) und höchstens 5 Vorschläge je Kontoumsatz. Beide werden im Hilfetext der Einstellungsseite erwähnt.
+
+## 4. Auswirkungen
 
 - Berührt mehrere Dolibarr-Module (Rechnungen, Lieferantenrechnungen, Zahlungen, Geschäftspartner) – deutlich größerer Umfang als 1.0.2, deshalb eigene Version.
 - Neue Rechte, z. B. „Kontoumsätze Vorgängen zuordnen“; zusätzlich gelten die Dolibarr-Rechte für Zahlungen.
@@ -180,7 +203,7 @@ In der Vorschau: Liste der Rechnungen mit Haken und Betragsfeld, laufende Summe 
 - Neue Einstellungen: Muster für Rechnungsnummern, „Max. Rechnungen je Kombination“ (Standard 5, 1–10), „Max. berücksichtigte offene Rechnungen“ (Standard 15, bis 30), „Eindeutige Vorschläge vorauswählen“ (ein/aus), „Nach dem Import als abgeglichen markieren“ (Standard aus), Buchhaltungskonten für sonstige Zahlungen, Schwellenwert für Kleinbeträge und Vorbelegung bei Überzahlungen.
 - Handbuch: neuer Abschnitt zur Zuordnung; der Hinweis zum Arbeitsweg „entweder importieren oder Zahlungen erfassen“ aus 1.0.2 wird angepasst.
 
-## 4. Offene Fragen
+## 5. Offene Fragen
 
 - Ergebnis der Quellcode-Prüfung zu Weg B (Abschnitt 2 A), zu Überzahlungen, Guthaben und Gutschriften (Abschnitt 2 D) sowie zu Zahlungen über mehrere Rechnungen und Fremdwährung (Abschnitt 2 E).
 - Werte der Schutzgrenzen der Kombinationssuche (Standard 15 Rechnungen, 1 Sekunde, 5 Vorschläge) in der Beta-Phase überprüfen.
