@@ -1,6 +1,6 @@
 # Konzept: Dolibarr-Modul BankImport-MC – Version 1.1.0
 
-Stand: 29.11.2026 – **in Planung**, noch nicht umgesetzt. Erste Entscheidungen getroffen (siehe Abschnitt 4).
+Stand: 29.11.2026 – **in Planung**, noch nicht umgesetzt. Alle fachlichen Fragen entschieden (siehe Abschnitt 4); offen ist nur die Prüfung des Dolibarr-Quellcodes.
 
 Grundlage sind die Konzepte [1.0.1](KONZEPT-1.0.1.md) und [1.0.2](KONZEPT-1.0.2.md). Hier stehen nur die Erweiterungen.
 
@@ -75,7 +75,7 @@ Merkmale für die Bewertung:
 
 ### D) Skonto, Gebühren, Überzahlungen, Guthaben
 
-Vorschlag (noch nicht entschieden):
+**Entschieden (29.11.2026)** für Unterzahlung/Skonto, Gebühren und Sammelzahlungen:
 
 - **Unterzahlung / Skonto:** Zahlung mit dem tatsächlichen Betrag anlegen. Danach bietet das Modul an, die Rechnung mit dem Dolibarr-Abschlussgrund „Skonto“ zu schließen (inkl. Steuerkorrektur). Ohne Bestätigung bleibt die Rechnung teilweise bezahlt.
 - **Gebühren im Betrag enthalten** (z. B. PayPal): wie Unterzahlung; die Gebühr optional als sonstige Zahlung, falls sie in der Datei getrennt ausgewiesen ist.
@@ -118,8 +118,7 @@ Vorschlag (noch nicht entschieden):
 
 ## 4. Offene Fragen
 
-- Skonto- und Gebührenregel bestätigen (Abschnitt 2 D).
-- Ergebnis der Quellcode-Prüfung zu Weg B (Abschnitt 2 A).
+- Ergebnis der Quellcode-Prüfung zu Weg B (Abschnitt 2 A) sowie zu Überzahlungen, Guthaben und Gutschriften (Abschnitt 2 D).
 
 ### Entschieden am 29.11.2026
 
@@ -127,4 +126,5 @@ Vorschlag (noch nicht entschieden):
 - Nachträgliche Zuordnung: Weg B „Buchung ersetzen“, sofern der Quellcode nichts Gravierendes dagegen zeigt (Abschnitt 2 A).
 - Vorauswahl eindeutiger Vorschläge: per Einstellung ein-/ausschaltbar, in der Beta testen, ggf. später entfernen (Abschnitt 2 B).
 - Abgleich mit dem Kontoauszug: manuell, Option „als abgeglichen markieren“ standardmäßig aus (Abschnitt 2 E).
+- Unterzahlung/Skonto: Zahlung mit tatsächlichem Betrag, danach optional „mit Skonto schließen“; Gebühren im Betrag wie Unterzahlung, optional als sonstige Zahlung; Sammelzahlungen mit exakter Summe (Abschnitt 2 D).
 - Überzahlungen: Auswahl je Fall bei der Zuordnung (Guthaben / Gutschrift / belassen / später), Vorbelegung und Schwellenwert für Kleinbeträge in den Einstellungen (Abschnitt 2 D). Buchen von Cent-Differenzen als Ertrag optional in 1.1.1.
