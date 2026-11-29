@@ -63,7 +63,40 @@ Hinweis: Im Dolibarr-Core läuft PR #42993 (offen, Nov. 2026) zu einer Tabelle f
 - **Sammelbuchungen** (ein `Ntry` mit mehreren `TxDtls`): als Einstellung – eine Zeile (passend zum Kontoauszug) oder mehrere (passend zur Rechnungszuordnung).
 - **GVC → `fk_type`**: einstellbare Tabelle mit sinnvoller Vorbelegung (z. B. 105/107/108 → PRE, 116/166/159 → VIR, 004–006 → CB).
 
-## 3. Dublettenerkennung bei überlappenden Exporten
+## 3. Kontozuordnung
+
+Das Zielkonto in Dolibarr wird nach Möglichkeit automatisch aus der Importdatei ermittelt. Eine **manuelle Auswahl bzw. Änderung des Kontos ist immer möglich**, auch wenn die automatische Erkennung ein Konto gefunden hat.
+
+### Erkennbarkeit je Format
+
+| Format | Kontokennung in der Datei | Automatisch zuordenbar? | Anmerkung |
+|---|---|---|---|
+| camt.053.001.08 | `Stmt/Acct/Id/IBAN` | **ja** | Bei Konten ohne IBAN (z. B. Kreditkarte, PayPal) steht `Acct/Id/Othr/Id` – dann nur über gespeicherte Zuordnung. |
+| camt.053.001.02 | `Stmt/Acct/Id/IBAN` | **ja** | wie oben |
+| camt.052.001.08 | `Rpt/Acct/Id/IBAN` | **ja** | wie oben |
+| camt.052.001.02 | `Rpt/Acct/Id/IBAN` | **ja** | wie oben |
+| ZIP-Container | je enthaltener Datei | **ja** | jede Datei wird einzeln zugeordnet; ein ZIP kann mehrere Konten enthalten |
+| MT940 (zurückgestellt) | `:25:` | **teilweise** | mal IBAN, mal BLZ/Kontonummer, bei Software-Exporten teils Platzhalter; aus BLZ/Kontonummer lässt sich die IBAN für deutsche Konten meist berechnen |
+| OFX (zurückgestellt) | `BANKACCTFROM/BANKID` + `ACCTID` | **teilweise / unzuverlässig** | je nach Programm IBAN, BLZ/Kontonummer oder interner Wert; bei Kreditkarten (`CCACCTFROM`) oft nur maskierte Kartennummer |
+
+### Ablauf
+
+1. **Automatische Erkennung**: Die Kontokennung aus der Datei wird normalisiert (Leerzeichen entfernen, Großbuchstaben) und mit den IBANs der Bankkonten in Dolibarr verglichen. Genau ein Treffer → Konto wird vorbelegt.
+2. **Gespeicherte Zuordnung**: Wurde eine Kontokennung früher bereits manuell einem Konto zugeordnet, wird diese Zuordnung verwendet.
+3. **Pflicht zur manuellen Auswahl**, wenn keine zuverlässige Erkennung möglich ist:
+   - kein Treffer oder mehrere Treffer,
+   - keine IBAN in der Datei (z. B. `Othr/Id`, Platzhalter) ohne gespeicherte Zuordnung,
+   - Formate mit unzuverlässiger Kontokennung (MT940, OFX): hier wird ein erkanntes Konto nur **vorgeschlagen** und muss bestätigt werden.
+   Die manuelle Zuordnung kann optional gespeichert werden („Kontokennung → Dolibarr-Konto“), damit sie beim nächsten Import automatisch greift.
+4. **Manuelle Änderung immer möglich**: In der Vorschau kann das Zielkonto jederzeit geändert werden. Weicht die Auswahl von der erkannten IBAN ab, erscheint ein Warnhinweis.
+5. **Mehrere Konten in einer Datei**: Mehrere `Stmt`/`Rpt`-Blöcke werden getrennt zugeordnet und in der Vorschau je Konto angezeigt.
+6. **Währungsprüfung**: `Acct/Ccy` wird mit der Währung des Dolibarr-Kontos verglichen; bei Abweichung Warnung statt Import.
+
+### Hinweis für die Anleitung
+
+> Für die automatische Kontoerkennung muss bei den Bankkonten in Dolibarr die IBAN hinterlegt sein. Konten ohne IBAN (z. B. Kreditkarten) werden beim ersten Import manuell ausgewählt; die Zuordnung kann gespeichert werden.
+
+## 4. Dublettenerkennung bei überlappenden Exporten
 
 Anforderung: Exporte mit beliebig überlappenden Zeiträumen müssen importiert werden können; bereits vorhandene Buchungen werden ignoriert.
 
@@ -101,7 +134,7 @@ Pro Konto und Schlüssel: Anzahl in der neuen Datei vs. Anzahl bereits importier
 - **Dateihash**: identische Datei erneut hochgeladen → sofortiger Hinweis.
 - **Saldenprüfung**: Anfangssaldo + Umsätze = Endsaldo; Anfangssaldo passt zum Stand in Dolibarr → erkennt unvollständige Dateien und Lücken zwischen Exporten.
 
-## 4. Wechsel der Importquelle
+## 5. Wechsel der Importquelle
 
 Dubletten werden nur innerhalb derselben Quelle zuverlässig erkannt, weil unterschiedliche Quellen dieselbe Buchung mit anderen Referenzen und anderer Textformatierung liefern.
 
@@ -116,7 +149,7 @@ Im Modul:
 > **Wechsel der Importquelle**
 > Doppelte Buchungen werden nur innerhalb derselben Quelle zuverlässig erkannt, etwa bei wiederholten Exporten aus StarMoney. Wechselst du die Quelle – zum Beispiel vom Bank-Export zu einer Banking-Software oder umgekehrt, oder von einem anderen Importmodul bzw. manueller Erfassung zu diesem Modul –, dürfen sich die Zeiträume nicht überschneiden. Setze dazu im Konto den Stichtag „Import ab Buchungsdatum“ auf den Tag nach der letzten Buchung der bisherigen Quelle. Vergleiche nach dem ersten Import den Kontostand in Dolibarr mit dem der Bank.
 
-## 5. Offene Punkte
+## 6. Offene Punkte
 
 - Welche StarMoney-Edition wird genutzt (camt-Export nur in Business)?
 - Beispieldatei aus StarMoney (anonymisiert) prüfen: camt-Version, vorhandene Referenzen, Datei pro Tag oder pro Export, Status-Angaben, Salden.
@@ -125,7 +158,7 @@ Im Modul:
 - Parser selbst schreiben oder Bibliothek nutzen (z. B. `genkgo/camt`)? Lizenz, Pflegezustand und Abdeckung der DK-Ausprägung von camt.053.001.08 prüfen.
 - Vorgabe für Sammelbuchungen (eine oder mehrere Zeilen).
 
-## 6. Quellen
+## 7. Quellen
 
 - DFÜ-Abkommen, Anlage 3 – Spezifikation der Datenformate (ebics.de)
 - Dolibarr PR #42993: https://github.com/Dolibarr/dolibarr/pull/42993
