@@ -70,7 +70,7 @@ Merkmale für die Bewertung:
 
 - Wurde eine Zahlung schon manuell in Dolibarr erfasst, gibt es bereits eine Bankbuchung.
 - Das Modul legt dann **keine** neue Bankbuchung an, sondern erkennt die vorhandene: gleicher Betrag, gleicher Geschäftspartner (IBAN/Name), Datum in einem Fenster von einigen Tagen, da das Zahlungsdatum in Dolibarr oft vom Buchungsdatum der Bank abweicht.
-- Nach Bestätigung wird die vorhandene Buchung mit der Importzeile verknüpft. Optional kann sie mit dem Kontoauszug abgeglichen werden (siehe Abschnitt 2 E).
+- Nach Bestätigung wird die vorhandene Buchung mit der Importzeile verknüpft. Optional kann sie mit dem Kontoauszug abgeglichen werden (siehe Abschnitt 2 F).
 - Diese Prüfung baut auf der Ähnlichkeitsprüfung aus 1.0.2 auf, erweitert um das Datumsfenster und den Geschäftspartner.
 
 ### D) Skonto, Gebühren, Überzahlungen, Guthaben
@@ -79,7 +79,7 @@ Merkmale für die Bewertung:
 
 - **Unterzahlung / Skonto:** Zahlung mit dem tatsächlichen Betrag anlegen. Danach bietet das Modul an, die Rechnung mit dem Dolibarr-Abschlussgrund „Skonto“ zu schließen (inkl. Steuerkorrektur). Ohne Bestätigung bleibt die Rechnung teilweise bezahlt.
 - **Gebühren im Betrag enthalten** (z. B. PayPal): wie Unterzahlung; die Gebühr optional als sonstige Zahlung, falls sie in der Datei getrennt ausgewiesen ist.
-- **Sammelzahlung:** Verteilung auf mehrere Rechnungen; die Summe muss genau stimmen.
+- **Sammelzahlung:** Verteilung auf mehrere Rechnungen, Details in Abschnitt 2 E.
 - **Überzahlung – entschieden (29.11.2026):**
   Hintergrund: Dolibarr kann einen bei einer Rechnung zu viel erhaltenen Betrag in ein **Guthaben** (absoluten Rabatt) des Geschäftspartners umwandeln, das bei künftigen Rechnungen verrechnet wird, oder es wird eine **Gutschrift** erstellt. Aus einem Guthaben lässt sich in Dolibarr keine Rückzahlung direkt auslösen; soll Geld zurückgezahlt werden, ist die Gutschrift mit Erstattung der sauberere Weg.
 
@@ -103,7 +103,36 @@ Merkmale für die Bewertung:
 
   Im Quellcode zu prüfen: ob eine Zahlung über dem offenen Betrag ohne Weiteres angelegt werden kann und wie Dolibarr die Rechnung dann einstuft; welche Funktionen Guthaben bzw. Gutschrift aus dem Überschuss erzeugen.
 
-### E) Abgleich mit dem Kontoauszug
+### E) Sammelzahlungen (mehrere Rechnungen in einer Überweisung)
+
+**Entschieden (29.11.2026).** Begleicht ein Kunde mehrere Rechnungen mit einer Überweisung, legt das Modul **eine** Dolibarr-Zahlung über mehrere Rechnungen an. Dolibarr unterstützt das: Eine Zahlung kann mehrere Rechnungen desselben Geschäftspartners abdecken, mit einem Betrag je Rechnung. Daraus entsteht genau eine Bankbuchung – passend zum Modell „ein Kontoumsatz, eine Bankbuchung“.
+
+**Rechnungen erkennen**
+
+- **Rechnungsnummern im Verwendungszweck:** Alle Rechnungsnummern im Text werden gesucht (z. B. „RE 2026-0815, 0816 und 0820“). Ergibt die Summe ihrer offenen Beträge den Überweisungsbetrag, ist das ein sehr starker Vorschlag. Dafür gibt es ein einstellbares Muster für das eigene Nummernformat, auch für verkürzte Schreibweisen wie „0815/0816“.
+- **Keine Nummern, aber Kunde erkannt** (über IBAN oder Name): Das Modul sucht unter den offenen Rechnungen dieses Kunden Kombinationen, deren Summe genau dem Betrag entspricht. Begrenzung zunächst auf höchstens **5 Rechnungen je Kombination** und wenige Vorschläge. Gibt es mehrere passende Kombinationen, werden alle gezeigt und keine vorausgewählt.
+
+**Betrag verteilen**
+
+| Fall | Behandlung |
+|---|---|
+| Betrag = Summe der gewählten Rechnungen | jede Rechnung voll bezahlt |
+| Betrag **kleiner** | Vorbelegung: älteste Fälligkeit zuerst, letzte Rechnung teilweise; Beträge je Rechnung änderbar, „mit Skonto schließen“ je Rechnung möglich |
+| Betrag **größer** | Überzahlungsregel aus Abschnitt 2 D: Guthaben, Gutschrift, belassen oder später |
+| Kunde hat eine **Gutschrift abgezogen** | offenes Guthaben bzw. Gutschrift in die Verteilung einbeziehen; Dolibarr verrechnet sie vorher mit der Rechnung |
+
+In der Vorschau: Liste der Rechnungen mit Haken und Betragsfeld, laufende Summe und Differenz zum Überweisungsbetrag. Importiert wird erst, wenn die Differenz 0 ist oder über Skonto bzw. die Überzahlungsregel geklärt wurde.
+
+**Vorauswahl:** Eine Sammelzahlung wird nur vorausgewählt, wenn **alle** Rechnungsnummern im Verwendungszweck gefunden wurden **und** die Summe genau stimmt – und nur bei eingeschalteter Einstellung „Eindeutige Vorschläge vorauswählen“. Treffer aus der Kombinationssuche werden nie vorausgewählt. Bestätigt wird immer über den Knopf.
+
+**Nicht in 1.1.0** (verschoben nach [1.1.1](KONZEPT-1.1.1.md), weil mehrere Bankbuchungen je Kontoumsatz nötig sind):
+
+- Rechnungen **verschiedener Geschäftspartner** in einer Überweisung – in 1.1.0 nur ein Hinweis, manuell klären.
+- **Sammelbuchung der Bank** bei der Einstellung „eine Buchung“ (mehrere Zahler hinter einem Umsatz). Mit „in Einzelposten aufteilen“ wird schon in 1.1.0 jeder Posten einzeln zugeordnet.
+
+**Fremdwährung** (Rechnung und Konto in verschiedenen Währungen): in 1.1.0 nicht vorgesehen; bei der Quellcode-Prüfung klären.
+
+### F) Abgleich mit dem Kontoauszug
 
 **Entschieden (29.11.2026):** Der Abgleich erfolgt **manuell** in Dolibarr. Option „Nach dem Import als abgeglichen markieren“ in den Einstellungen, **Standard: aus**. Begründung: Exporte aus Banking-Software sind keine offiziellen Kontoauszüge, ihre Auszugsnummern sind oft nicht aussagekräftig. Sinnvoll ist die Option bei camt.053 direkt von der Bank mit echter Auszugsnummer.
 
@@ -113,18 +142,20 @@ Merkmale für die Bewertung:
 - Neue Rechte, z. B. „Kontoumsätze Vorgängen zuordnen“; zusätzlich gelten die Dolibarr-Rechte für Zahlungen.
 - Erweiterung von `llx_bankimportmc_line` um einen Zuordnungsstatus (offen / zugeordnet / ignoriert) und Verweise auf die Vorgänge.
 - Neue Seite „Offene Kontoumsätze“ zum nachträglichen Zuordnen.
-- Neue Einstellungen: „Eindeutige Vorschläge vorauswählen“ (ein/aus), „Nach dem Import als abgeglichen markieren“ (Standard aus), Buchhaltungskonten für sonstige Zahlungen, Schwellenwert für Kleinbeträge und Vorbelegung bei Überzahlungen.
+- Neue Einstellungen: Muster für Rechnungsnummern, „Eindeutige Vorschläge vorauswählen“ (ein/aus), „Nach dem Import als abgeglichen markieren“ (Standard aus), Buchhaltungskonten für sonstige Zahlungen, Schwellenwert für Kleinbeträge und Vorbelegung bei Überzahlungen.
 - Handbuch: neuer Abschnitt zur Zuordnung; der Hinweis zum Arbeitsweg „entweder importieren oder Zahlungen erfassen“ aus 1.0.2 wird angepasst.
 
 ## 4. Offene Fragen
 
-- Ergebnis der Quellcode-Prüfung zu Weg B (Abschnitt 2 A) sowie zu Überzahlungen, Guthaben und Gutschriften (Abschnitt 2 D).
+- Ergebnis der Quellcode-Prüfung zu Weg B (Abschnitt 2 A), zu Überzahlungen, Guthaben und Gutschriften (Abschnitt 2 D) sowie zu Zahlungen über mehrere Rechnungen und Fremdwährung (Abschnitt 2 E).
+- Grenze der Kombinationssuche (zunächst 5 Rechnungen) in der Beta-Phase überprüfen.
 
 ### Entschieden am 29.11.2026
 
 - Umfang 1.1.0: Kunden-, Lieferantenrechnungen und sonstige Zahlungen (Abschnitt 1).
 - Nachträgliche Zuordnung: Weg B „Buchung ersetzen“, sofern der Quellcode nichts Gravierendes dagegen zeigt (Abschnitt 2 A).
 - Vorauswahl eindeutiger Vorschläge: per Einstellung ein-/ausschaltbar, in der Beta testen, ggf. später entfernen (Abschnitt 2 B).
-- Abgleich mit dem Kontoauszug: manuell, Option „als abgeglichen markieren“ standardmäßig aus (Abschnitt 2 E).
-- Unterzahlung/Skonto: Zahlung mit tatsächlichem Betrag, danach optional „mit Skonto schließen“; Gebühren im Betrag wie Unterzahlung, optional als sonstige Zahlung; Sammelzahlungen mit exakter Summe (Abschnitt 2 D).
+- Abgleich mit dem Kontoauszug: manuell, Option „als abgeglichen markieren“ standardmäßig aus (Abschnitt 2 F).
+- Unterzahlung/Skonto: Zahlung mit tatsächlichem Betrag, danach optional „mit Skonto schließen“; Gebühren im Betrag wie Unterzahlung, optional als sonstige Zahlung (Abschnitt 2 D).
+- Sammelzahlungen: eine Zahlung über mehrere Rechnungen desselben Geschäftspartners, Erkennung über Rechnungsnummern bzw. Kombinationssuche (bis 5 Rechnungen), Verteilung mit Differenzanzeige, Vorauswahl nur bei eindeutigem Treffer; verschiedene Geschäftspartner und Bank-Sammelbuchungen „als eine Buchung“ nach 1.1.1 (Abschnitt 2 E).
 - Überzahlungen: Auswahl je Fall bei der Zuordnung (Guthaben / Gutschrift / belassen / später), Vorbelegung und Schwellenwert für Kleinbeträge in den Einstellungen (Abschnitt 2 D). Buchen von Cent-Differenzen als Ertrag optional in 1.1.1.
