@@ -87,15 +87,23 @@ Bei einem Wechsel der Quelle weichen Buchungs- und Valutadatum gelegentlich um e
 
 Nachteil: mehr Fehlalarme. Deshalb nur als Option.
 
-## 2. Auswirkungen
+## 2. Handbuch: Hinweis auf doppelte Bankbuchungen
+
+In Dolibarr erzeugt jede erfasste Zahlung zu einer Rechnung selbst eine Bankbuchung. Wer Kontoumsätze mit diesem Modul importiert **und** zusätzlich Zahlungen mit Bankkonto erfasst, hat dieselbe Zahlung zweimal im Konto. Die Ähnlichkeitsprüfung fängt das nur teilweise ab, weil das Zahlungsdatum in Dolibarr oft vom Buchungsdatum der Bank abweicht.
+
+Bis zur Zuordnungsfunktion (geplant für [Version 1.1.0](KONZEPT-1.1.0.md)) wird im Handbuch (Abschnitte 1 und 17) und im Importassistenten (Hinweis beim Upload) ergänzt:
+
+> **Ein Weg je Konto:** Entweder Kontoumsätze mit BankImport-MC importieren **oder** Zahlungen zu Rechnungen mit Bankbuchung erfassen – nicht beides für dieselben Umsätze, sonst entstehen doppelte Bankbuchungen.
+
+## 3. Auswirkungen
 
 - **Dublettenschlüssel:** unverändert, die Schlüsselversion bleibt 1. Bereits importierte Daten bleiben gültig.
 - **Datenbank:** keine neuen Tabellen; die Prüfung nutzt `llx_bank` (Absender, Bezeichnung) und `llx_bankimportmc_line` (IBAN).
 - **Vorschau:** neuer Status „wahrscheinlich Dublette“, Grund jeweils am Status sichtbar, Zähler entsprechend erweitert. Fälle „wahrscheinlich Dublette“ werden **nicht eingeklappt**, sondern wie alle anderen Buchungen vollständig angezeigt, damit sie geprüft werden können (entschieden 29.11.2026).
 - **Importverlauf:** zusätzlicher Zähler für „wahrscheinlich Dublette“.
-- **Handbuch:** Abschnitte 6 (Status), 9 (Quellwechsel) und 13 (Einstellungen) anpassen.
+- **Handbuch:** Abschnitte 6 (Status), 9 (Quellwechsel) und 13 (Einstellungen) anpassen, Hinweis aus Abschnitt 2 ergänzen.
 - **Tests:** Fälle für gleiche/verschiedene IBAN, fehlende IBAN auf einer Seite, gleiche/ähnliche/verschiedene/leere Namen, Namen nur aus Rechtsformen, Vergleich mit der Bezeichnung, beide Optionen und Datumstoleranz ergänzen.
 
-## 3. Offene Fragen
+## 4. Offene Fragen
 
 - Keine. (Entschieden 29.11.2026: Mindestlänge beim Namensvergleich ersetzt durch wortweisen Vergleich.)
