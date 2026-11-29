@@ -1,6 +1,8 @@
-# Konzept: Dolibarr-Modul BankImport-MC
+# Konzept: Dolibarr-Modul BankImport-MC – Version 1.0.1
 
 Stand: 29.11.2026 – Version 1.0.1 (Beta) umgesetzt. **Beta-Status: Das Modul muss noch intensiv getestet werden.**
+
+Weiterentwicklungen sind in eigenen Konzeptdateien beschrieben, z. B. [KONZEPT-1.0.2.md](KONZEPT-1.0.2.md).
 
 ## 1. Ziel und Umfang
 

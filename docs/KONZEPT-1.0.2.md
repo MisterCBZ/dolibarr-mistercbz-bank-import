@@ -1,0 +1,78 @@
+# Konzept: Dolibarr-Modul BankImport-MC – Version 1.0.2
+
+Stand: 29.11.2026 – **in Planung**, noch nicht umgesetzt.
+
+Grundlage ist das Konzept der Version 1.0.1 ([KONZEPT-1.0.1.md](KONZEPT-1.0.1.md)). Hier stehen nur die Änderungen und Erweiterungen gegenüber 1.0.1.
+
+## 1. Verbesserte Ähnlichkeitsprüfung
+
+### Ausgangslage (1.0.1)
+
+Eine laut Dublettenschlüssel neue Buchung wird als **„unsicher“** markiert, wenn es in Dolibarr bereits eine Buchung mit **gleichem Konto, gleichem Buchungsdatum und gleichem Betrag** gibt, die nicht aus den Zeilen der aktuellen Datei stammt. Die Prüfung soll Dubletten aus **anderen Quellen** abfangen: manuell erfasste Buchungen, Buchungen aus anderen Importmodulen oder aus einer früheren anderen Importquelle.
+
+Schwäche: Zwei verschiedene Zahlungen mit gleichem Betrag am selben Tag (z. B. zwei Kunden zahlen je 50 €) erzeugen Fehlalarme.
+
+### Entscheidung: Absender als zusätzliches Merkmal, nicht als Pflichtbedingung
+
+Den Absender (Gegenpartei) zur **Pflichtbedingung** zu machen, würde das Sicherheitsnetz genau dort schwächen, wo es gebraucht wird:
+
+- Manuell erfasste Buchungen haben in Dolibarr meist keinen oder einen frei formulierten Absender.
+- Andere Importmodule legen den Namen teils in der Bezeichnung statt im Feld „Auftraggeber/Empfänger“ ab oder gar nicht.
+- Unterschiedliche Quellen schreiben denselben Namen unterschiedlich (gekürzt, Großbuchstaben, ersetzte Umlaute, z. B. „PayPal Europe S.a.r.l. et Cie S.C.A“ und „PAYPAL“).
+- `llx_bank` speichert keine IBAN der Gegenpartei; ein sicherer Vergleich ist nur bei Buchungen möglich, die über dieses Modul importiert wurden.
+
+Deshalb wird der Absender für eine **abgestufte Bewertung** genutzt.
+
+### Abgestufte Bewertung
+
+Gleiches Konto und gleicher Betrag vorausgesetzt:
+
+| Gleich sind … | Ergebnis in der Vorschau | Standard beim Import |
+|---|---|---|
+| Datum + Absender bzw. IBAN | **wahrscheinlich Dublette** (deutlich hervorgehoben) | nicht importieren |
+| Datum, Absender beim vorhandenen Eintrag leer | **unsicher** (Absender kann nicht ausgeschlossen werden) | nicht importieren |
+| Datum, Absender eindeutig verschieden | **unsicher (anderer Absender)**, schwächer markiert | nicht importieren, optional ausblendbar bzw. als „neu“ behandelbar (Einstellung) |
+
+Alle drei Fälle können wie bisher in der Vorschau einzeln angehakt und damit importiert werden. Der Grund wird beim Status angezeigt.
+
+### Vergleich des Absenders
+
+- **IBAN vor Name:** Stammt die vorhandene Buchung aus diesem Modul, wird die IBAN der Gegenpartei aus `llx_bankimportmc_line` verglichen. Sie ist eindeutiger als der Name.
+- **Name normalisiert**, wie beim Dublettenschlüssel: Kleinbuchstaben, nur Buchstaben und Ziffern, Umlaute vereinheitlicht.
+- Verglichen wird mit dem Feld **„Auftraggeber/Empfänger“ und mit der Bezeichnung** der vorhandenen Buchung.
+- **„Enthalten in“ genügt**, keine exakte Gleichheit: Ist der kürzere normalisierte Name im längeren Text enthalten, gilt der Absender als gleich. Eine Mindestlänge (z. B. 4 Zeichen) verhindert Zufallstreffer.
+- **„Eindeutig verschieden“** gilt nur, wenn bei der vorhandenen Buchung ein Name bzw. eine IBAN vorhanden ist und keiner der Vergleiche passt.
+
+### Neue Einstellung „Ähnlichkeitsprüfung“
+
+Ersetzt die bisherige Checkbox „Ähnliche Buchungen als unsicher markieren“:
+
+| Stufe | Verhalten |
+|---|---|
+| aus | keine Ähnlichkeitsprüfung |
+| **Datum + Betrag (abgestuft)** | wie oben beschrieben – **Standard** |
+| Datum + Betrag + Absender (streng) | nur Fälle mit passendem Absender/IBAN werden markiert; geeignet, wenn ausschließlich mit einer Quelle gearbeitet wird |
+
+Zusätzlich: Option „Fälle mit eindeutig anderem Absender als neu behandeln“ (Standard: aus).
+
+Bestehende Installationen: Ist die alte Checkbox aktiv, wird beim Update die Stufe „Datum + Betrag (abgestuft)“ gesetzt, sonst „aus“.
+
+### Option: Datumstoleranz (optional, Standard aus)
+
+Bei einem Wechsel der Quelle weichen Buchungs- und Valutadatum gelegentlich um einen Tag ab. Optional kann die Prüfung eine Toleranz von **±1 oder ±2 Tagen** verwenden. Treffer mit abweichendem Datum werden immer höchstens als „unsicher“ markiert, nie als „wahrscheinlich Dublette“.
+
+Nachteil: mehr Fehlalarme. Deshalb nur als Option.
+
+## 2. Auswirkungen
+
+- **Dublettenschlüssel:** unverändert, die Schlüsselversion bleibt 1. Bereits importierte Daten bleiben gültig.
+- **Datenbank:** keine neuen Tabellen; die Prüfung nutzt `llx_bank` (Absender, Bezeichnung) und `llx_bankimportmc_line` (IBAN).
+- **Vorschau:** neuer Status „wahrscheinlich Dublette“, Grund jeweils am Status sichtbar, Zähler entsprechend erweitert.
+- **Importverlauf:** zusätzlicher Zähler für „wahrscheinlich Dublette“.
+- **Handbuch:** Abschnitte 6 (Status), 9 (Quellwechsel) und 13 (Einstellungen) anpassen.
+- **Tests:** Fälle für gleiche/verschiedene/leere Absender, IBAN-Vergleich, „enthalten in“, Mindestlänge und Datumstoleranz ergänzen.
+
+## 3. Offene Fragen
+
+- Sollen Fälle „wahrscheinlich Dublette“ in der Vorschau standardmäßig eingeklappt werden?
+- Reicht eine Mindestlänge von 4 Zeichen beim Namensvergleich?
