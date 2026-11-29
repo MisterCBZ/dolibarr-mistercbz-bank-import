@@ -79,12 +79,11 @@ Nachteil: mehr Fehlalarme. Deshalb nur als Option.
 
 - **Dublettenschlüssel:** unverändert, die Schlüsselversion bleibt 1. Bereits importierte Daten bleiben gültig.
 - **Datenbank:** keine neuen Tabellen; die Prüfung nutzt `llx_bank` (Absender, Bezeichnung) und `llx_bankimportmc_line` (IBAN).
-- **Vorschau:** neuer Status „wahrscheinlich Dublette“, Grund jeweils am Status sichtbar, Zähler entsprechend erweitert.
+- **Vorschau:** neuer Status „wahrscheinlich Dublette“, Grund jeweils am Status sichtbar, Zähler entsprechend erweitert. Fälle „wahrscheinlich Dublette“ werden **nicht eingeklappt**, sondern wie alle anderen Buchungen vollständig angezeigt, damit sie geprüft werden können (entschieden 29.11.2026).
 - **Importverlauf:** zusätzlicher Zähler für „wahrscheinlich Dublette“.
 - **Handbuch:** Abschnitte 6 (Status), 9 (Quellwechsel) und 13 (Einstellungen) anpassen.
 - **Tests:** Fälle für gleiche/verschiedene IBAN, fehlende IBAN auf einer Seite, gleiche/verschiedene/leere Namen, „enthalten in“, Mindestlänge, beide Optionen und Datumstoleranz ergänzen.
 
 ## 3. Offene Fragen
 
-- Sollen Fälle „wahrscheinlich Dublette“ in der Vorschau standardmäßig eingeklappt werden?
 - Reicht eine Mindestlänge von 4 Zeichen beim Namensvergleich?
