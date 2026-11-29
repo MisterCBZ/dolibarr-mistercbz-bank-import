@@ -172,7 +172,7 @@ Im Modul:
 
 ### Menü, Hilfe und Rechte
 
-- Hauptmenü **Banken / Kasse**, linkes Menü **„Kontoumsätze importieren (camt)“** mit „Neuer Import“, „Importverlauf“, „Hilfe / Handbuch“.
+- Hauptmenü **Banken / Kasse**, linkes Menü **„Import (camt)“** mit „Neuer Import“, „Importverlauf“, „Hilfe / Handbuch“.
 - Das **Benutzerhandbuch** (`docs/HANDBUCH.md`) und die **Installationsanleitung** (`docs/INSTALLATION.md`) werden im Modul angezeigt: über das Menü, über „Hilfe öffnen“ im Importassistenten und in den Einstellungen sowie über den Reiter „Hilfe“ der Einstellungen.
 - Rechte: „Importverlauf und Hilfe ansehen“ (`read`), „Kontoumsätze importieren“ (`import`). Einstellungen nur für Administratoren.
 - Beta-Hinweis auf allen Seiten des Moduls, in der Modulbeschreibung und in der README.

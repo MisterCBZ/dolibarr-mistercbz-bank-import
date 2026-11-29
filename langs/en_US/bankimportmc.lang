@@ -9,7 +9,7 @@ Permission23081301=View BankImport-MC import history and help
 Permission23081302=Import bank transactions with BankImport-MC
 
 # Menu
-BankImportMCMenu=Import transactions (camt)
+BankImportMCMenu=Import (camt)
 BankImportMCMenuImport=New import
 BankImportMCMenuHistory=Import history
 BankImportMCMenuHelp=Help / manual

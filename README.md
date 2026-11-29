@@ -10,7 +10,7 @@ Dolibarr-Modul zum Import von Kontoumsätzen aus **camt-Dateien** (ISO 20022) je
 | Modul-ID | 230813 |
 | Version | 1.0.1 (Beta) |
 | Kategorie | Finanzmodule |
-| Menü | Banken / Kasse → Kontoumsätze importieren (camt) |
+| Menü | Banken / Kasse → Import (camt) |
 | Dolibarr | ab 18.0 |
 | PHP | ab 7.4 |
 | Lizenz | GPL-3.0-or-later |

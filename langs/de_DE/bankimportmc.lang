@@ -9,7 +9,7 @@ Permission23081301=Importverlauf und Hilfe von BankImport-MC ansehen
 Permission23081302=Kontoumsätze mit BankImport-MC importieren
 
 # Menu
-BankImportMCMenu=Kontoumsätze importieren (camt)
+BankImportMCMenu=Import (camt)
 BankImportMCMenuImport=Neuer Import
 BankImportMCMenuHistory=Importverlauf
 BankImportMCMenuHelp=Hilfe / Handbuch

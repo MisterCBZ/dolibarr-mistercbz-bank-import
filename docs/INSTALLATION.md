@@ -70,7 +70,7 @@ Damit das Konto beim Import automatisch erkannt wird, muss bei jedem Bankkonto i
 
 ## 6. Erster Test
 
-1. **Banken / Kasse → Kontoumsätze importieren (camt) → Neuer Import**
+1. **Banken / Kasse → Import (camt) → Neuer Import**
 2. Eine camt-Datei mit wenigen Buchungen hochladen und die Vorschau prüfen.
 3. Importieren und das Ergebnis im Bankkonto kontrollieren.
 4. Dieselbe Datei erneut hochladen: Alle Buchungen müssen als „bereits vorhanden“ erscheinen.

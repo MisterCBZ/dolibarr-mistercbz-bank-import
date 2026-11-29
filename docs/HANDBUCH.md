@@ -48,7 +48,7 @@ Wenn deine Bank oder Software mehrere Formate anbietet, wähle **camt.053.001.08
 
 ## 3. Menü und Berechtigungen
 
-Das Modul findest du im Hauptmenü **Banken / Kasse** im linken Menü unter **Kontoumsätze importieren (camt)**:
+Das Modul findest du im Hauptmenü **Banken / Kasse** im linken Menü unter **Import (camt)**:
 
 - **Neuer Import** – der Importassistent
 - **Importverlauf** – alle bisherigen Importe mit Ergebnis
@@ -67,7 +67,7 @@ Die Einstellungen sind nur für Administratoren zugänglich.
 
 ### Schritt 1: Datei hochladen
 
-1. **Banken / Kasse → Kontoumsätze importieren (camt) → Neuer Import**
+1. **Banken / Kasse → Import (camt) → Neuer Import**
 2. Datei auswählen (`.xml` oder `.zip`).
 3. Optional eine **Quelle** eintragen, z. B. „StarMoney Business“. Die Quelle wird je Konto gespeichert und dient der Warnung bei einem Quellwechsel (siehe Abschnitt 9). Verwende für dieselbe Quelle immer dieselbe Bezeichnung.
 4. **Hochladen und Vorschau anzeigen** klicken.
@@ -235,7 +235,7 @@ Reiter **Hilfe** und **Über** – dieses Handbuch, Version und Lizenz.
 
 ## 14. Importverlauf
 
-**Banken / Kasse → Kontoumsätze importieren (camt) → Importverlauf** zeigt alle Importe mit Datum, Datei, Format, Quelle, Benutzer und den Zählern. Ein Klick auf das Datum zeigt die importierten Buchungen mit Link auf die Bankbuchung. Gelöschte Bankbuchungen sind als „in Dolibarr gelöscht“ markiert.
+**Banken / Kasse → Import (camt) → Importverlauf** zeigt alle Importe mit Datum, Datei, Format, Quelle, Benutzer und den Zählern. Ein Klick auf das Datum zeigt die importierten Buchungen mit Link auf die Bankbuchung. Gelöschte Bankbuchungen sind als „in Dolibarr gelöscht“ markiert.
 
 ## 15. Hinweise zu StarMoney
 
