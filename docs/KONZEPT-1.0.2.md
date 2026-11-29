@@ -25,23 +25,32 @@ Deshalb wird der Absender für eine **abgestufte Bewertung** genutzt.
 
 ### Abgestufte Bewertung
 
-Gleiches Konto und gleicher Betrag vorausgesetzt:
+Gleiches Konto, gleiches Datum und gleicher Betrag vorausgesetzt. Die **IBAN der Gegenpartei hat Vorrang**: Wo sie auf beiden Seiten vorliegt, entscheidet sie; der Name wird nur verwendet, wo die IBAN auf einer Seite fehlt.
 
-| Gleich sind … | Ergebnis in der Vorschau | Standard beim Import |
+| Vergleich | Ergebnis in der Vorschau | Standard beim Import |
 |---|---|---|
-| Datum + Absender bzw. IBAN | **wahrscheinlich Dublette** (deutlich hervorgehoben) | nicht importieren |
-| Datum, Absender beim vorhandenen Eintrag leer | **unsicher** (Absender kann nicht ausgeschlossen werden) | nicht importieren |
-| Datum, Absender eindeutig verschieden | **unsicher (anderer Absender)**, schwächer markiert | nicht importieren, optional ausblendbar bzw. als „neu“ behandelbar (Einstellung) |
+| IBAN auf beiden Seiten vorhanden und **gleich** | **wahrscheinlich Dublette** (deutlich hervorgehoben) | nicht importieren |
+| IBAN auf beiden Seiten vorhanden und **verschieden** | **keine Dublette** – Hinweis „ähnliche Buchung mit anderer IBAN“ | importieren, wenn Option „verschiedene IBAN als neu behandeln“ aktiv (Standard: an), sonst „unsicher“ |
+| IBAN fehlt auf einer Seite, **Name passt** | **wahrscheinlich Dublette** | nicht importieren |
+| IBAN fehlt auf einer Seite, **Name fehlt** beim vorhandenen Eintrag | **unsicher** (Absender kann nicht ausgeschlossen werden) | nicht importieren |
+| IBAN fehlt auf einer Seite, **Name eindeutig verschieden** | **unsicher (anderer Absender)**, schwächer markiert | nicht importieren, optional als „neu“ behandelbar (Einstellung) |
 
-Alle drei Fälle können wie bisher in der Vorschau einzeln angehakt und damit importiert werden. Der Grund wird beim Status angezeigt.
+Alle nicht importierten Fälle können wie bisher in der Vorschau einzeln angehakt und damit importiert werden; umgekehrt kann eine wegen verschiedener IBAN als neu behandelte Buchung abgewählt werden. Der Grund wird beim Status angezeigt.
+
+### Warum die IBAN Vorrang hat, aber nicht allein reicht
+
+- **Verschiedene IBAN** auf beiden Seiten ist die verlässlichste Aussage der ganzen Prüfung: Es handelt sich mit großer Sicherheit um verschiedene Buchungen.
+- **Gleiche IBAN** macht eine Dublette wahrscheinlich, beweist sie aber nicht: Bei PayPal, Amazon, Versicherungen oder einem Kunden, der zwei gleich hohe Rechnungen am selben Tag bezahlt, haben verschiedene Buchungen dieselbe IBAN.
+- **Die IBAN fehlt oft** – und zwar gerade bei den Buchungen, für die die Ähnlichkeitsprüfung gedacht ist: `llx_bank` speichert keine Gegenpartei-IBAN, sie liegt nur für Buchungen vor, die über dieses Modul importiert wurden. Manuell erfasste oder fremd importierte Buchungen haben keine. Außerdem haben Kartenzahlungen, Bargeld, Gebühren, Zinsen und Sammelbuchungen häufig keine Gegenpartei-IBAN, und manche Exporte lassen sie weg.
+- Ohne Namen als Rückfallebene würde die Prüfung deshalb die wichtigsten Fälle gar nicht mehr erkennen.
 
 ### Vergleich des Absenders
 
-- **IBAN vor Name:** Stammt die vorhandene Buchung aus diesem Modul, wird die IBAN der Gegenpartei aus `llx_bankimportmc_line` verglichen. Sie ist eindeutiger als der Name.
+- **IBAN vor Name:** Stammt die vorhandene Buchung aus diesem Modul, wird die IBAN der Gegenpartei aus `llx_bankimportmc_line` verglichen (normalisiert: ohne Leerzeichen, Großbuchstaben). Liegt die IBAN auf beiden Seiten vor, entscheidet sie allein; der Name wird dann nicht mehr betrachtet.
 - **Name normalisiert**, wie beim Dublettenschlüssel: Kleinbuchstaben, nur Buchstaben und Ziffern, Umlaute vereinheitlicht.
 - Verglichen wird mit dem Feld **„Auftraggeber/Empfänger“ und mit der Bezeichnung** der vorhandenen Buchung.
 - **„Enthalten in“ genügt**, keine exakte Gleichheit: Ist der kürzere normalisierte Name im längeren Text enthalten, gilt der Absender als gleich. Eine Mindestlänge (z. B. 4 Zeichen) verhindert Zufallstreffer.
-- **„Eindeutig verschieden“** gilt nur, wenn bei der vorhandenen Buchung ein Name bzw. eine IBAN vorhanden ist und keiner der Vergleiche passt.
+- **„Name eindeutig verschieden“** gilt nur, wenn bei der vorhandenen Buchung ein Name vorhanden ist und keiner der Vergleiche passt.
 
 ### Neue Einstellung „Ähnlichkeitsprüfung“
 
@@ -51,9 +60,12 @@ Ersetzt die bisherige Checkbox „Ähnliche Buchungen als unsicher markieren“:
 |---|---|
 | aus | keine Ähnlichkeitsprüfung |
 | **Datum + Betrag (abgestuft)** | wie oben beschrieben – **Standard** |
-| Datum + Betrag + Absender (streng) | nur Fälle mit passendem Absender/IBAN werden markiert; geeignet, wenn ausschließlich mit einer Quelle gearbeitet wird |
+| Datum + Betrag + Absender (streng) | nur Fälle mit gleicher IBAN bzw. (bei fehlender IBAN) passendem Namen werden markiert; geeignet, wenn ausschließlich mit einer Quelle gearbeitet wird |
 
-Zusätzlich: Option „Fälle mit eindeutig anderem Absender als neu behandeln“ (Standard: aus).
+Zusätzliche Optionen:
+
+- „Ähnliche Buchungen mit **verschiedener IBAN** als neu behandeln“ (Standard: **an**)
+- „Ähnliche Buchungen mit **eindeutig anderem Namen** als neu behandeln“ (Standard: aus, weil Namen je Quelle unterschiedlich geschrieben werden)
 
 Bestehende Installationen: Ist die alte Checkbox aktiv, wird beim Update die Stufe „Datum + Betrag (abgestuft)“ gesetzt, sonst „aus“.
 
@@ -70,7 +82,7 @@ Nachteil: mehr Fehlalarme. Deshalb nur als Option.
 - **Vorschau:** neuer Status „wahrscheinlich Dublette“, Grund jeweils am Status sichtbar, Zähler entsprechend erweitert.
 - **Importverlauf:** zusätzlicher Zähler für „wahrscheinlich Dublette“.
 - **Handbuch:** Abschnitte 6 (Status), 9 (Quellwechsel) und 13 (Einstellungen) anpassen.
-- **Tests:** Fälle für gleiche/verschiedene/leere Absender, IBAN-Vergleich, „enthalten in“, Mindestlänge und Datumstoleranz ergänzen.
+- **Tests:** Fälle für gleiche/verschiedene IBAN, fehlende IBAN auf einer Seite, gleiche/verschiedene/leere Namen, „enthalten in“, Mindestlänge, beide Optionen und Datumstoleranz ergänzen.
 
 ## 3. Offene Fragen
 
