@@ -8,6 +8,8 @@ Stand: 29.11.2026 – Überlegungsphase, noch kein Code.
 
 - Anzeigename: **BankImport-MC**
 - Technischer Name: **`bankimportmc`** (Verzeichnis `htdocs/custom/bankimportmc`, Modulklasse `modBankImportMC`, Präfix für Konstanten, Rechte und Tabellen `BANKIMPORTMC_` bzw. `llx_bankimportmc_`). Dolibarr erwartet für den technischen Namen Kleinbuchstaben und Ziffern ohne Bindestrich; der Bindestrich bleibt dem Anzeigenamen vorbehalten.
+- Modul-ID: **230813** (im Dolibarr-Wiki „List of modules id“ reserviert)
+- Startversion: **1.0.1**
 
 ### Zweck
 
