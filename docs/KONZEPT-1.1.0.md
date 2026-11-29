@@ -120,7 +120,9 @@ Merkmale für die Bewertung:
   - **Zeitlimit** von etwa 1 Sekunde je Kontoumsatz; danach Abbruch mit Hinweis „Suche abgebrochen, bitte Rechnungen manuell wählen“;
   - höchstens **5 Vorschläge** je Kontoumsatz.
 - Begründung für das Maximum 10: Die Zahl der Kombinationen wächst sehr schnell (bei 30 offenen Rechnungen ca. 174.000 Kombinationen mit bis zu 5 Rechnungen, ca. 53 Mio. mit bis zu 10), und mit mehr Rechnungen ergeben öfter zufällig verschiedene Kombinationen denselben Betrag.
-- Hinweis in den Einstellungen: Höhere Werte finden mehr Kombinationen, liefern aber öfter mehrdeutige Vorschläge und machen die Vorschau langsamer.
+- **Hinweis in den Einstellungen** direkt beim Feld (Wortlaut-Vorschlag):
+  > Werte **über 5** können sich **deutlich auf die Geschwindigkeit** der Vorschau auswirken, besonders bei Geschäftspartnern mit vielen offenen Rechnungen. Höhere Werte finden zwar mehr Kombinationen, liefern aber öfter mehrdeutige Vorschläge. Empfohlen: 5.
+- Wird ein Wert über 5 gespeichert, erscheint zusätzlich einmalig eine Warnung beim Speichern.
 - Die Erkennung über Rechnungsnummern und die manuelle Zuordnung sind von dieser Grenze nicht betroffen.
 - Die Werte der Schutzgrenzen werden in der Beta-Phase anhand echter Daten überprüft.
 
