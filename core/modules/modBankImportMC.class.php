@@ -58,7 +58,7 @@ class modBankImportMC extends DolibarrModules
 		$this->editor_name = 'Christoph Sareng (MisterCBZ)';
 		$this->editor_url = 'https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import';
 
-		$this->version = '1.0.1';
+		$this->version = '1.0.2';
 		// Url to check for new versions (optional)
 		$this->url_last_version = '';
 
@@ -92,7 +92,9 @@ class modBankImportMC extends DolibarrModules
 			array('BANKIMPORTMC_DEFAULT_TYPE_CREDIT', 'chaine', 'VIR', 'Standard-Zahlungsart Gutschrift', 0, 'current', 0),
 			array('BANKIMPORTMC_DEFAULT_TYPE_DEBIT', 'chaine', 'VIR', 'Standard-Zahlungsart Belastung', 0, 'current', 0),
 			array('BANKIMPORTMC_PURPOSE_KEY_LEN', 'chaine', '0', 'Zeichen des Verwendungszwecks im Dublettenschlüssel (0=alle, -1=keine)', 0, 'current', 0),
-			array('BANKIMPORTMC_CHECK_SIMILAR', 'chaine', '1', 'Ähnliche Buchungen als unsicher markieren', 0, 'current', 0),
+			array('BANKIMPORTMC_SIMILAR_DIFF_IBAN_NEW', 'chaine', '1', 'Ähnliche Buchungen mit verschiedener IBAN als neu behandeln', 0, 'current', 0),
+			array('BANKIMPORTMC_SIMILAR_DIFF_NAME_NEW', 'chaine', '0', 'Ähnliche Buchungen mit eindeutig anderem Namen als neu behandeln', 0, 'current', 0),
+			array('BANKIMPORTMC_SIMILAR_DATE_TOL', 'chaine', '0', 'Datumstoleranz der Ähnlichkeitsprüfung in Tagen (0-2)', 0, 'current', 0),
 			array('BANKIMPORTMC_SET_NUM_RELEVE', 'chaine', '0', 'Auszugsnummer aus Datei übernehmen', 0, 'current', 0),
 			array('BANKIMPORTMC_MAX_FILESIZE_MB', 'chaine', '20', 'Maximale Dateigröße in MB', 0, 'current', 0),
 		);
@@ -191,6 +193,10 @@ class modBankImportMC extends DolibarrModules
 	 */
 	public function init($options = '')
 	{
+		global $conf;
+
+		require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
+
 		$result = $this->_load_tables('/bankimportmc/sql/');
 		if ($result < 0) {
 			return -1;
@@ -198,7 +204,17 @@ class modBankImportMC extends DolibarrModules
 
 		$this->remove($options);
 
-		$sql = array();
+		// Upgrade from 1.0.1: new counter column (error "column already exists" is ignored)
+		$sql = array(
+			array('sql' => "ALTER TABLE ".MAIN_DB_PREFIX."bankimportmc_file ADD COLUMN nb_probable integer DEFAULT 0 NOT NULL", 'ignoreerror' => 1),
+		);
+
+		// Upgrade from 1.0.1: derive the new similarity mode from the former checkbox (only once)
+		if (getDolGlobalString('BANKIMPORTMC_SIMILAR_MODE', '') === '') {
+			$mode = (getDolGlobalString('BANKIMPORTMC_CHECK_SIMILAR', '1') === '1') ? 'graded' : 'off';
+			dolibarr_set_const($this->db, 'BANKIMPORTMC_SIMILAR_MODE', $mode, 'chaine', 0, 'Ähnlichkeitsprüfung: off, graded, strict', $conf->entity);
+		}
+
 		return $this->_init($sql, $options);
 	}
 

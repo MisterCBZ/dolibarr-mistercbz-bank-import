@@ -61,10 +61,10 @@ BankImportMCBalanceDolibarr=Balance in Dolibarr before %s
 BankImportMCBalanceOk=ok
 BankImportMCBalanceMismatch=does not match – incomplete file?
 BankImportMCBalanceDiffers=differs – gap or duplicates?
-BankImportMCCounts=%s entries: %s new, %s already present, %s pending, %s before cut-off, %s uncertain
+BankImportMCCounts=%s entries: %s new, %s already present, %s pending, %s before cut-off, %s uncertain, %s probable duplicate
 BankImportMCImportQ=Import
 BankImportMCWillBeImported=will be imported
-BankImportMCConfirmText=%s new entries will be imported. %s uncertain entries are imported only if you ticked them.
+BankImportMCConfirmText=%s entries will be imported. %s entries have a checkbox: ticked ones are imported, unticked ones are not. Click "Refresh" after changing the selection to update the counters.
 BankImportMCDoImport=Import now
 BankImportMCNothingToImport=Nothing to import.
 BankImportMCImportDone=Import finished: %s entries imported, %s already present, %s pending skipped.
@@ -72,7 +72,6 @@ BankImportMCImportRolledBack=The import was rolled back completely because of an
 BankImportMCNoteSkippedNoAccount=Statement for %s skipped: no target account selected.
 BankImportMCNoteSkippedError=Statement for %s skipped: error (e.g. currency).
 BankImportMCReasonSameRef=An entry with the same bank reference was already imported, but its content differs.
-BankImportMCReasonSimilar=Dolibarr already contains an entry with the same date and amount (e.g. entered manually, imported otherwise or from another source).
 
 # Status
 BankImportMCStatusNew=new
@@ -124,7 +123,7 @@ BankImportMCColDuplicate=Present
 BankImportMCColPending=Pending
 BankImportMCColCutoff=Before cut-off
 BankImportMCColUncertain=Uncertain
-BankImportMCCountsImported=%s entries in file: %s imported, %s already present, %s pending, %s before cut-off, %s uncertain
+BankImportMCCountsImported=%s entries in file: %s imported, %s already present, %s pending, %s before cut-off, %s uncertain, %s probable duplicate
 BankImportMCBankLine=Bank entry
 BankImportMCBankLineDeleted=deleted in Dolibarr
 BankImportMCNoLinesImported=No entries were imported from this file.
@@ -142,8 +141,6 @@ BankImportMCSetGvcMapHelp=One line per code, e.g. 105=PRE. Codes without mapping
 BankImportMCResetGvcMap=Restore defaults
 BankImportMCSetPurposeLen=Remittance information in duplicate key
 BankImportMCSetPurposeLenHelp=0 = whole text, a number = only this many characters (after normalization), -1 = do not use.
-BankImportMCSetCheckSimilar=Mark similar entries as "uncertain"
-BankImportMCSetCheckSimilarHelp=Checks whether Dolibarr already contains an entry with the same date and amount that does not come from this import.
 BankImportMCSetNumReleve=Take statement number from file
 BankImportMCSetNumReleveHelp=Uses ElctrncSeqNb or LglSeqNb as statement number. Often meaningless in exports of banking software.
 BankImportMCSetMaxSize=Maximum file size
@@ -157,3 +154,34 @@ BankImportMCNoAccounts=No open bank accounts.
 BankImportMCMapTitle=Saved account assignments
 BankImportMCMapHelp=Assignments of account identifiers in files (e.g. accounts without IBAN) to Dolibarr accounts. They are created in the import assistant.
 BankImportMCNoMap=No saved assignments.
+
+
+# 1.0.2
+BankImportMCStatusProbable=probable duplicate
+BankImportMCColProbable=Prob. duplicate
+BankImportMCReasonSameIban=Dolibarr already contains an entry with the same date, amount and counterparty IBAN.
+BankImportMCReasonSameIbanOtherDate=Dolibarr contains an entry with the same amount and IBAN but another date (within the date tolerance).
+BankImportMCReasonDiffIban=Dolibarr contains an entry with the same date and amount but another counterparty IBAN.
+BankImportMCReasonDiffIbanNew=Similar entry (same date and amount) with another IBAN exists – imported as new, can be deselected.
+BankImportMCReasonSameName=Dolibarr already contains an entry with the same date, amount and counterparty name (no IBAN to compare).
+BankImportMCReasonSameNameOtherDate=Dolibarr contains an entry with the same amount and name but another date (within the date tolerance).
+BankImportMCReasonSimilarName=Dolibarr contains an entry with the same date and amount and a similar name (one name contains all words of the other).
+BankImportMCReasonDiffName=Dolibarr contains an entry with the same date and amount but another counterparty name (no IBAN).
+BankImportMCReasonDiffNameNew=Similar entry (same date and amount) with another name exists – imported as new, can be deselected.
+BankImportMCReasonNoName=Dolibarr contains an entry with the same date and amount without counterparty name or IBAN (e.g. entered manually) – a duplicate cannot be excluded.
+BankImportMCSimilarEntry=view existing entry %s
+BankImportMCCanDeselect=Will be imported – untick to skip this entry.
+BankImportMCTickToImport=Tick to import this entry anyway.
+BankImportMCDoubleBookingNotice=One way per account: either import transactions with BankImport-MC or record invoice payments with a bank entry – not both for the same transactions, otherwise bank entries are duplicated. Every payment recorded in Dolibarr creates its own bank entry.
+BankImportMCSetSimilarMode=Similarity check
+BankImportMCSetSimilarModeHelp=Compares new entries with existing entries of the same amount that do not come from this file (e.g. entered manually or from another source). The counterparty IBAN has priority, otherwise names are compared word by word.
+BankImportMCSimilarOff=off
+BankImportMCSimilarGraded=graded: mark probable and uncertain cases (recommended)
+BankImportMCSimilarStrict=strict: mark only same IBAN or same name
+BankImportMCSetDiffIbanNew=Treat similar entries with different IBAN as new
+BankImportMCSetDiffIbanNewHelp=Different IBANs on both sides almost certainly mean another transaction. It is imported but can be deselected in the preview.
+BankImportMCSetDiffNameNew=Treat similar entries with clearly different name as new
+BankImportMCSetDiffNameNewHelp=Only applies when no IBAN can be compared. Names are often spelled differently by each source, therefore off by default.
+BankImportMCSetDateTol=Date tolerance of the similarity check
+BankImportMCSetDateTolHelp=Also finds entries with a date differing by 1 or 2 days. Such matches are marked at most as "uncertain". May cause more false alarms.
+BankImportMCDateTolNone=none (same date only)

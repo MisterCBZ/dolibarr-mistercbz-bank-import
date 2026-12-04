@@ -154,5 +154,50 @@ check(BankImportMCLogic::normalizeText('Größe Ärger, Übung!') === 'grosearge
 check(BankImportMCLogic::normalizeText('Grose Arger Ubung') === 'groseargerubung', 'same as transliterated text');
 check(BankImportMCLogic::buildLabel(array('cp_name' => 'A', 'purpose' => 'B  <b>C</b>', 'amount' => 1), 255) === 'A - B C', 'label');
 
+echo "\nName comparison (1.0.2)\n";
+check(BankImportMCLogic::nameTokens('Mustermann Bau GmbH & Co. KG') === array('mustermann', 'bau'), 'legal forms removed');
+check(BankImportMCLogic::nameTokens('PayPal Europe S.a.r.l. et Cie S.C.A') === array('paypal', 'europe', 'cie'), 'dotted legal forms removed');
+check(BankImportMCLogic::compareNames('Mustermann Bau GmbH', 'MUSTERMANN BAU', '') === 'match', 'same words -> match');
+check(BankImportMCLogic::compareNames('Mustermann', 'Mustermann Bau', '') === 'similar', 'subset -> similar');
+check(BankImportMCLogic::compareNames('Mustermann Bau', 'Mustermann Metall', '') === 'diff', 'own words on both sides -> diff');
+check(BankImportMCLogic::compareNames('Mustermann Metall', '', 'Mustermann Bau - RE 123') === 'diff', 'label: missing word -> diff');
+check(BankImportMCLogic::compareNames('Mustermann Bau', '', 'Mustermann Bau - RE 123') === 'similar', 'label: all words present -> at most similar');
+check(BankImportMCLogic::compareNames('GmbH & Co KG', 'Mustermann', '') === 'unknown', 'only legal forms -> unknown');
+check(BankImportMCLogic::compareNames('Müller', 'Mueller', '') === 'diff' && BankImportMCLogic::compareNames('Müller', 'MULLER', '') === 'match', 'umlauts like camt v08');
+
+echo "\nGraded similarity (1.0.2)\n";
+$ln = array('cp_iban' => 'DE44500105175407324931', 'cp_name' => 'Mustermann Bau', 'booking_date' => '2026-11-02');
+$ev = function ($cand) use ($ln) {
+	return BankImportMCLogic::evaluateSimilar($ln, array_merge(array('cp_iban' => '', 'emetteur' => '', 'label' => '', 'dateo' => '2026-11-02'), $cand));
+};
+check($ev(array('cp_iban' => 'DE44 5001 0517 5407 3249 31'))['result'] === 'probable', 'same IBAN -> probable');
+check($ev(array('cp_iban' => 'DE89370400440532013000', 'emetteur' => 'Mustermann Bau'))['result'] === 'diff_iban', 'different IBAN wins over same name');
+check($ev(array('emetteur' => 'Mustermann Bau GmbH'))['result'] === 'probable', 'no IBAN, same name -> probable');
+check($ev(array('emetteur' => 'Mustermann'))['result'] === 'uncertain', 'no IBAN, similar name -> uncertain');
+check($ev(array('emetteur' => 'Mustermann Metall'))['result'] === 'diff_name', 'no IBAN, other name -> diff_name');
+check($ev(array())['result'] === 'uncertain' && $ev(array())['reason'] === 'BankImportMCReasonNoName', 'no IBAN, no name -> uncertain');
+check($ev(array('cp_iban' => 'DE44500105175407324931', 'dateo' => '2026-11-03'))['result'] === 'uncertain', 'other date never probable');
+
+$P = array('result' => 'probable', 'reason' => 'x', 'fk_bank' => 5);
+$U = array('result' => 'uncertain', 'reason' => 'y', 'fk_bank' => 6);
+$DI = array('result' => 'diff_iban', 'reason' => 'z', 'fk_bank' => 7);
+$DN = array('result' => 'diff_name', 'reason' => 'w', 'fk_bank' => 8);
+$d = BankImportMCLogic::decideSimilar(array(), 'graded', true, false);
+check($d['class'] === 'new' && !$d['selectable'], 'no candidate -> new');
+$d = BankImportMCLogic::decideSimilar(array($DI, $P), 'graded', true, false);
+check($d['class'] === 'probable' && $d['similar_bank'] == 5, 'strongest candidate wins, link to entry');
+$d = BankImportMCLogic::decideSimilar(array($DI), 'graded', true, false);
+check($d['class'] === 'new' && $d['selectable'] && $d['similar_bank'] == 7, 'different IBAN -> new, can be deselected');
+$d = BankImportMCLogic::decideSimilar(array($DI), 'graded', false, false);
+check($d['class'] === 'uncertain', 'different IBAN, option off -> uncertain');
+$d = BankImportMCLogic::decideSimilar(array($DN), 'graded', true, false);
+check($d['class'] === 'uncertain', 'different name, option off (default) -> uncertain');
+$d = BankImportMCLogic::decideSimilar(array($DN), 'graded', true, true);
+check($d['class'] === 'new' && $d['selectable'], 'different name, option on -> new, can be deselected');
+$d = BankImportMCLogic::decideSimilar(array($U), 'strict', true, false);
+check($d['class'] === 'new' && !$d['selectable'], 'strict: uncertain cases are new');
+$d = BankImportMCLogic::decideSimilar(array($P), 'strict', true, false);
+check($d['class'] === 'probable', 'strict: probable stays');
+
 echo "\n$count checks, $fails failed\n";
 exit($fails ? 1 : 0);

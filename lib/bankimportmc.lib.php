@@ -131,6 +131,7 @@ function bankimportmcClassBadge($class)
 		'pending' => array('BankImportMCStatusPending', 'status0'),
 		'cutoff' => array('BankImportMCStatusCutoff', 'status5'),
 		'uncertain' => array('BankImportMCStatusUncertain', 'status1'),
+		'probable' => array('BankImportMCStatusProbable', 'status8'),
 		'imported' => array('BankImportMCStatusImported', 'status4'),
 		'error' => array('BankImportMCStatusError', 'status8'),
 	);

@@ -20,6 +20,7 @@ CREATE TABLE llx_bankimportmc_file
 	nb_cutoff             integer DEFAULT 0 NOT NULL,
 	nb_uncertain          integer DEFAULT 0 NOT NULL,
 	nb_uncertain_imported integer DEFAULT 0 NOT NULL,
+	nb_probable           integer DEFAULT 0 NOT NULL,
 	nb_error              integer DEFAULT 0 NOT NULL,
 	note                  text,
 	tms                   timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
