@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>TEST-053-02</MsgId><CreDtTm>2026-11-03T08:00:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>S02</Id>
+      <Acct><Id><Othr><Id>PAYPAL-4711</Id></Othr></Id><Ccy>EUR</Ccy></Acct>
+      <Ntry>
+        <Amt Ccy="EUR">99.90</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-01</Dt></BookgDt><ValDt><Dt>2026-11-02</Dt></ValDt>
+        <AcctSvcrRef>X-1</AcctSvcrRef>
+        <NtryDtls><TxDtls>
+          <RltdPties><Cdtr><Nm>Hosting KG</Nm></Cdtr><CdtrAcct><Id><IBAN>DE75512108001245126199</IBAN></Id></CdtrAcct></RltdPties>
+          <RltdAgts><CdtrAgt><FinInstnId><BIC>SOGEDEFFXXX</BIC></FinInstnId></CdtrAgt></RltdAgts>
+          <RmtInf><Ustrd>Server Nov</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

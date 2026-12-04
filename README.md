@@ -1,29 +1,52 @@
-# dolibarr-mistercbz-bank-import
-Import von Kontotransaktionen im camt-Format
+# BankImport-MC – camt-Bankimport für Dolibarr
 
-## Aktueller Stand: Feature-Build 1.0.2 (Beta)
+> ⚠️ **Beta-Version 1.0.1:** Dieses Modul befindet sich noch im Beta-Status und muss noch intensiv getestet werden. Vor dem produktiven Einsatz bitte eine Datensicherung anlegen und die importierten Buchungen sorgfältig prüfen. Rückmeldungen und Fehlerberichte bitte als [Issue](https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import/issues).
 
-> ⚠️ **Beta:** Das Modul befindet sich noch im Beta-Status und muss noch intensiv getestet werden.
+Dolibarr-Modul zum Import von Kontoumsätzen aus **camt-Dateien** (ISO 20022) je Bankkonto. Bereits importierte Buchungen werden erkannt und übersprungen – auch bei **überlappenden Exportzeiträumen**, z. B. aus StarMoney Business.
 
-Der Code ist noch nicht in diesem Zweig (`main`), sondern liegt in den Feature-Zweigen:
+| | |
+|---|---|
+| Modulname | BankImport-MC (technisch `bankimportmc`) |
+| Modul-ID | 230813 |
+| Version | 1.0.1 (Beta) |
+| Kategorie | Finanzmodule |
+| Menü | Banken / Kasse → Import (camt) |
+| Dolibarr | ab 18.0 |
+| PHP | ab 7.4 |
+| Lizenz | GPL-3.0-or-later |
 
-| Version | Zweig | Pull Request |
-|---|---|---|
-| **1.0.2 (Beta) – aktuell** | [`feature/v1.0.2-beta`](https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import/tree/feature/v1.0.2-beta) | [#2](https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import/pull/2) |
-| 1.0.1 (Beta) | [`feature/v1.0.1-beta`](https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import/tree/feature/v1.0.1-beta) | [#1](https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import/pull/1) |
+## Funktionen
 
-Installation des Feature-Builds 1.0.2 zum Testen (der Ordner muss `bankimportmc` heißen):
+- Formate: **camt.053.001.08 (empfohlen)**, camt.053.001.02, camt.052.001.08, camt.052.001.02, ZIP-Container
+- Automatische Kontoerkennung über die IBAN, gespeicherte Zuordnungen, manuelle Auswahl immer möglich
+- Dublettenerkennung mit Zählabgleich: überlappende Exporte ohne doppelte Buchungen, echte gleiche Buchungen bleiben erhalten
+- Vorgemerkte Umsätze werden übersprungen
+- Stichtag je Konto und Warnung bei Wechsel der Importquelle
+- Saldenprüfung (Datei und Dolibarr)
+- Vorschau vor dem Import, „unsichere“ Buchungen nur nach Bestätigung
+- Zuordnung der Zahlungsart über Geschäftsvorfallcodes (GVC)
+- Importverlauf, Hilfe im Modul (Menü, Importassistent, Einstellungen)
+
+## Dokumentation
+
+- [Installationsanleitung](docs/INSTALLATION.md)
+- [Benutzerhandbuch](docs/HANDBUCH.md)
+- [Konzept Version 1.0.1](docs/KONZEPT-1.0.1.md)
+- [Konzept Version 1.0.2 (in Planung)](docs/KONZEPT-1.0.2.md)
+- [Konzept Version 1.1.0 (Idee: Zuordnung zu Vorgängen)](docs/KONZEPT-1.1.0.md)
+- [Änderungen](ChangeLog.md)
+
+## Schnellstart
 
 ```bash
 cd /pfad/zu/dolibarr/htdocs/custom
-git clone -b feature/v1.0.2-beta https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import.git bankimportmc
+git clone https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import.git bankimportmc
 ```
 
-Ausführlich: [Installationsanleitung im Feature-Build](https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import/blob/feature/v1.0.2-beta/docs/INSTALLATION.md) · [Handbuch](https://github.com/MisterCBZ/dolibarr-mistercbz-bank-import/blob/feature/v1.0.2-beta/docs/HANDBUCH.md)
+Danach in Dolibarr unter **Einstellungen → Module/Anwendungen → Finanzmodule** „BankImport-MC“ aktivieren. Details in der [Installationsanleitung](docs/INSTALLATION.md).
 
-## Konzepte
+## Lizenz
 
-- [Version 1.0.1](docs/KONZEPT-1.0.1.md) – umgesetzt (Beta)
-- [Version 1.0.2](docs/KONZEPT-1.0.2.md) – umgesetzt (Beta)
-- [Version 1.1.0](docs/KONZEPT-1.1.0.md) – in Planung: Zuordnung zu Vorgängen
-- [Version 1.1.1](docs/KONZEPT-1.1.1.md) – in Planung: Kleinbeträge als Ertrag (optional)
+Copyright (C) 2026 Christoph Sareng (MisterCBZ)
+
+Dieses Programm ist freie Software: Sie können es unter den Bedingungen der GNU General Public License, wie von der Free Software Foundation veröffentlicht, weitergeben und/oder modifizieren, entweder gemäß Version 3 der Lizenz oder (nach Ihrer Wahl) jeder späteren Version. Die Veröffentlichung erfolgt OHNE JEDE GEWÄHRLEISTUNG. Details in der Datei [LICENSE](LICENSE).

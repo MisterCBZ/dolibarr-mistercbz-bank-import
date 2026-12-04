@@ -1,0 +1,159 @@
+# Copyright (C) 2026 Christoph Sareng (MisterCBZ) <doli@vssi.de>
+# License: GPL-3.0-or-later
+#
+# BankImport-MC - English
+
+Module230813Name=BankImport-MC
+Module230813Desc=BETA: Import bank transactions from camt.052/camt.053 files (recommended: camt.053.001.08) with duplicate detection for overlapping exports
+Permission23081301=View BankImport-MC import history and help
+Permission23081302=Import bank transactions with BankImport-MC
+
+# Menu
+BankImportMCMenu=Import (camt)
+BankImportMCMenuImport=New import
+BankImportMCMenuHistory=Import history
+BankImportMCMenuHelp=Help / manual
+
+# Beta
+BankImportMCBetaTitle=Beta version:
+BankImportMCBetaNotice=This module is still in beta status and must be tested thoroughly. Please make a backup before using it in production and check imported transactions carefully.
+
+# Common
+BankImportMCSetup=BankImport-MC setup
+BankImportMCTabAccounts=Accounts
+BankImportMCTabHelp=Help
+BankImportMCOpenHelp=Open help
+BankImportMCHelpTitle=BankImport-MC – Help
+BankImportMCManual=User manual (German)
+BankImportMCInstallGuide=Installation guide (German)
+BankImportMCHelpMissing=Help file %s not found.
+BankImportMCModuleId=Module id
+BankImportMCFile=File
+BankImportMCFormat=Format
+BankImportMCSourceLabel=Source
+BankImportMCSourceLabelHelp=e.g. "StarMoney Business" or "bank export". Stored per account; the module warns when the source changes.
+BankImportMCStatement=Statement
+BankImportMCAccountInFile=Account in file
+BankImportMCTargetAccount=Target account in Dolibarr
+BankImportMCCounterparty=Counterparty
+BankImportMCPurpose=Remittance information
+BankImportMCPeriod=Period
+BankImportMCCutoff=Import from booking date
+BankImportMCRecommended=recommended
+BankImportMCUntested=untested version
+BankImportMCBatch=batch booking (%s items)
+BankImportMCResult=Result
+
+# Import assistant
+BankImportMCImportTitle=Import bank transactions (camt)
+BankImportMCUploadIntro=Select a camt file (XML) or a ZIP container with camt files. The next step shows a preview; nothing is imported before you confirm.
+BankImportMCFileHelp=.xml or .zip, max. %s MB
+BankImportMCUploadButton=Upload and preview
+BankImportMCFormatsInfo=Supported formats: camt.053.001.08 (%s is the recommended format), camt.053.001.02, camt.052.001.08, camt.052.001.02 and ZIP containers with these files. Pending entries are never imported.
+BankImportMCRefresh=Refresh
+BankImportMCDetectedByIban=Account detected automatically by IBAN. You can always choose another one.
+BankImportMCDetectedByMap=Account detected by a saved assignment. You can always choose another one.
+BankImportMCDetectNone=The account could not be detected reliably – please choose the target account and click "Refresh".
+BankImportMCDetectAmbiguous=The IBAN matches several accounts – please choose the target account and click "Refresh".
+BankImportMCSaveMap=Remember assignment for future imports
+BankImportMCBalanceFile=Balances in file (opening + booked entries = closing)
+BankImportMCBalanceDolibarr=Balance in Dolibarr before %s
+BankImportMCBalanceOk=ok
+BankImportMCBalanceMismatch=does not match – incomplete file?
+BankImportMCBalanceDiffers=differs – gap or duplicates?
+BankImportMCCounts=%s entries: %s new, %s already present, %s pending, %s before cut-off, %s uncertain
+BankImportMCImportQ=Import
+BankImportMCWillBeImported=will be imported
+BankImportMCConfirmText=%s new entries will be imported. %s uncertain entries are imported only if you ticked them.
+BankImportMCDoImport=Import now
+BankImportMCNothingToImport=Nothing to import.
+BankImportMCImportDone=Import finished: %s entries imported, %s already present, %s pending skipped.
+BankImportMCImportRolledBack=The import was rolled back completely because of an error. Nothing was booked.
+BankImportMCNoteSkippedNoAccount=Statement for %s skipped: no target account selected.
+BankImportMCNoteSkippedError=Statement for %s skipped: error (e.g. currency).
+BankImportMCReasonSameRef=An entry with the same bank reference was already imported, but its content differs.
+BankImportMCReasonSimilar=Dolibarr already contains an entry with the same date and amount (e.g. entered manually, imported otherwise or from another source).
+
+# Status
+BankImportMCStatusNew=new
+BankImportMCStatusDuplicate=already present
+BankImportMCStatusPending=pending
+BankImportMCStatusCutoff=before cut-off
+BankImportMCStatusUncertain=uncertain
+BankImportMCStatusImported=imported
+BankImportMCStatusError=error
+
+# Errors / warnings
+BankImportMCErrorUpload=The file could not be uploaded.
+BankImportMCErrorFileTooLargeMb=The file is larger than %s MB.
+BankImportMCErrorExtension=Only .xml and .zip files are allowed.
+BankImportMCErrorTmpMissing=The uploaded file no longer exists (already imported or expired). Please upload it again.
+BankImportMCErrorFileNotReadable=File %s cannot be read.
+BankImportMCErrorFileTooLarge=File %s is too large.
+BankImportMCErrorZipNotAvailable=The PHP extension "zip" is not installed, ZIP files cannot be read.
+BankImportMCErrorZipOpen=ZIP file %s cannot be opened.
+BankImportMCErrorZipRead=Entry %s of the ZIP cannot be read.
+BankImportMCErrorZipTooManyEntries=The ZIP contains more than %s XML files.
+BankImportMCErrorZipNoXml=The ZIP %s contains no XML file.
+BankImportMCErrorEmptyFile=File %s is empty.
+BankImportMCErrorDoctype=File %s contains a DOCTYPE declaration and is refused for security reasons.
+BankImportMCErrorInvalidXml=File %s is not a valid XML file.
+BankImportMCErrorNoCamt=File %s is not a camt.052 or camt.053 file.
+BankImportMCErrorCamt054NotSupported=File %s is a camt.054 file (batch details); it is not supported.
+BankImportMCErrorCurrency=The currency of the file (%s) does not match the currency of the account (%s). This statement is not imported.
+BankImportMCErrorImportLine=Error importing the entry of %s for %s: %s
+BankImportMCErrorGvcMapSyntax=Invalid entries in the GVC mapping: %s (format: 105=PRE)
+BankImportMCErrorUnknownPaymentType=Unknown payment type(s): %s. Use codes of the dictionary "Payment methods" (e.g. VIR, PRE, CB, LIQ, CHQ).
+BankImportMCErrorDate=Invalid date.
+BankImportMCWarningZipEntrySkipped=ZIP entry %s is not an XML file and is skipped.
+BankImportMCWarningNoNamespace=File %s has no camt namespace; the version could not be detected.
+BankImportMCWarningFormatMismatch=Namespace and content of file %s do not match.
+BankImportMCWarningVersionUntested=Format %s (file %s) has not been tested. Recommended is camt.053.001.08.
+BankImportMCWarningNoStatement=File %s contains no statement.
+BankImportMCWarningSameFile=Exactly this file has already been imported (%s on %s). Entries already present are skipped.
+BankImportMCWarningOtherAccount=The selected account differs from the account detected by IBAN. Please check!
+BankImportMCWarningSourceChanged=Warning, source changed: so far "%s" was imported for this account, now "%s". There are already %s entries in the period of the file. Duplicates are not detected reliably across sources – please set the cut-off date "Import from booking date" in the setup or check the period.
+
+# History
+BankImportMCHistoryTitle=Import history
+BankImportMCNewImport=New import
+BankImportMCNoImportYet=No import yet.
+BankImportMCColTotal=Total
+BankImportMCColImported=Imported
+BankImportMCColDuplicate=Present
+BankImportMCColPending=Pending
+BankImportMCColCutoff=Before cut-off
+BankImportMCColUncertain=Uncertain
+BankImportMCCountsImported=%s entries in file: %s imported, %s already present, %s pending, %s before cut-off, %s uncertain
+BankImportMCBankLine=Bank entry
+BankImportMCBankLineDeleted=deleted in Dolibarr
+BankImportMCNoLinesImported=No entries were imported from this file.
+BankImportMCBackToHistory=Back to history
+
+# Setup
+BankImportMCSetBatchMode=Batch bookings
+BankImportMCSetBatchModeHelp=How an entry with several items is imported. Do not change after the first import, otherwise duplicates are not detected.
+BankImportMCBatchSingle=as one entry (like on the statement)
+BankImportMCBatchSplit=split into items (if all amounts are present)
+BankImportMCSetTypeCredit=Default payment type for credits
+BankImportMCSetTypeDebit=Default payment type for debits
+BankImportMCSetGvcMap=Mapping of German transaction codes (GVC) to payment types
+BankImportMCSetGvcMapHelp=One line per code, e.g. 105=PRE. Codes without mapping use the ISO code or the default payment type. Please adapt the defaults to your bank.
+BankImportMCResetGvcMap=Restore defaults
+BankImportMCSetPurposeLen=Remittance information in duplicate key
+BankImportMCSetPurposeLenHelp=0 = whole text, a number = only this many characters (after normalization), -1 = do not use.
+BankImportMCSetCheckSimilar=Mark similar entries as "uncertain"
+BankImportMCSetCheckSimilarHelp=Checks whether Dolibarr already contains an entry with the same date and amount that does not come from this import.
+BankImportMCSetNumReleve=Take statement number from file
+BankImportMCSetNumReleveHelp=Uses ElctrncSeqNb or LglSeqNb as statement number. Often meaningless in exports of banking software.
+BankImportMCSetMaxSize=Maximum file size
+BankImportMCSetKeyWarning=Note: changing "Batch bookings" or "Remittance information in duplicate key" changes duplicate detection. Avoid changing them after the first import, otherwise overlapping exports may create duplicates.
+BankImportMCCutoffTitle=Cut-off date per account
+BankImportMCCutoffHelp=Entries before the cut-off date are skipped. When changing the import source (e.g. from a bank export to StarMoney, from another import module or from manual entry), set it to the day after the last entry of the previous source.
+BankImportMCLastSource=Last source
+BankImportMCLastImport=Last import
+BankImportMCNoIban=no IBAN set
+BankImportMCNoAccounts=No open bank accounts.
+BankImportMCMapTitle=Saved account assignments
+BankImportMCMapHelp=Assignments of account identifiers in files (e.g. accounts without IBAN) to Dolibarr accounts. They are created in the import assistant.
+BankImportMCNoMap=No saved assignments.
